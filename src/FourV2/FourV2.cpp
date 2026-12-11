@@ -58,12 +58,13 @@ struct CoarseParamQuantity : ParamQuantity {
         return four_v2::frequency_label(getValue(), mode(), fine());
     }
 
-    // Typed text is read in the displayed units: hertz in Fixed mode, a
-    // ratio such as "3:2" in Ratio mode. Unparseable text is ignored.
+    // Fixed mode accepts numeric hertz or a note name; Ratio mode keeps
+    // ratios such as "3:2". Unparseable text is ignored.
     void setDisplayValueString(std::string s) override {
         if (mode() == four_v2::FIXED_MODE) {
             float hz = 0.f;
-            if (wintoid::text_entry::parse_frequency_hz(s, hz))
+            if (wintoid::text_entry::parse_frequency_hz(s, hz)
+                || wintoid::text_entry::parse_note_frequency_hz(s, hz))
                 setValue(four_v2::coarse_from_fixed_frequency(hz, fine()));
             return;
         }

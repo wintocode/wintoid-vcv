@@ -479,6 +479,100 @@ static void numeric_quantity_extremes_with_fine()
     std::puts("PASS: existing numeric quantity at max/next-down/B123/half-max Hz, all operators and nonzero Fine");
 }
 
+static void fixed_note_quantities_match_numeric_entry()
+{
+    const char* notes[] = {"C2", "C4", "A4", "D#5", "Eb5", "C-1", "B#3", "Cb4",
+                           "C-10", "C20", "C-4", "B123", " \teb5\n"};
+    for (auto mode : {four_v2::LEGACY_MODULATION, four_v2::ADDITIVE_MODULATION}) {
+        auto m = makeModule();
+        m->setModulationMode(mode);
+        for (int op = 0; op < 4; ++op)
+            for (float fine : {-100.f, -50.f, -1.f, 0.f, 50.f, 100.f}) {
+                auto* q = fixed_quantity(*m, op, fine);
+                for (const char* note : notes) {
+                    float hz = 0.f;
+                    CHECK(wintoid::text_entry::parse_note_frequency_hz(note, hz));
+                    q->setValue(5.123f);
+                    float before[FourV2::PARAMS_LEN];
+                    for (int p = 0; p < FourV2::PARAMS_LEN; ++p)
+                        before[p] = m->params[p].getValue();
+                    q->setDisplayValueString(note);
+                    const float coarse = q->getValue();
+                    CHECK(coarse != 5.123f && std::isfinite(coarse) && coarse >= 0 && coarse <= 14);
+                    for (int p = 0; p < FourV2::PARAMS_LEN; ++p)
+                        if (p != FourV2::OP1_COARSE_PARAM + op)
+                            CHECK(m->params[p].getValue() == before[p]);
+                    CHECK(m->getModulationMode() == mode);
+                    const float actual = four_v2::fixed_frequency(coarse, fine);
+                    CHECK(std::isfinite(actual));
+                    if (hz < four_v2::fixed_frequency(0, fine)) CHECK(coarse == 0);
+                    else if (hz > four_v2::fixed_frequency(14, fine)) CHECK(coarse == 14);
+                    else CHECK(fabsf(1200.f * log2f(actual / hz)) < .1f);
+                    q->setValue(5.123f);
+                    q->setDisplayValueString(precise_hz(hz));
+                    CHECK(q->getValue() == coarse);
+                    // The actual quantity's numeric display still round-trips.
+                    q->setDisplayValueString(q->getDisplayValueString());
+                    const float roundTrip = four_v2::fixed_frequency(q->getValue(), fine);
+                    CHECK(fabsf(1200.f * log2f(roundTrip / actual)) < .1f);
+                }
+                // Invalid/overflow notes cannot reach the inverse or change any state.
+                const std::string invalid[] = {"H4", "C124", "A4 Hz", "C4.5", "C--1",
+                    std::string("A4\0junk", 7), "C" + std::string(10000, '9'),
+                    "C-" + std::string(10000, '9') + "x"};
+                q->setValue(5.123f);
+                Json before(m->toJson());
+                for (const auto& text : invalid) {
+                    q->setDisplayValueString(text);
+                    Json after(m->toJson());
+                    CHECK(json_equal(before.p, after.p));
+                }
+                q->setDisplayValueString("C-" + std::string(10000, '9'));
+                CHECK(q->getValue() == 0);
+                q->setValue(5.123f);
+                q->setDisplayValueString("0");
+                CHECK(q->getValue() == 0);
+                CHECK(m->params[FourV2::OP1_FINE_PARAM + op].getValue() == fine);
+                CHECK(m->getModulationMode() == mode);
+            }
+    }
+    std::puts("PASS: all actual Fixed quantities, Fine compensation/endpoints, B123 extremes, invalid no-op and numeric round trips");
+}
+
+static void ratio_entry_and_numeric_serialization_unchanged()
+{
+    for (auto mode : {four_v2::LEGACY_MODULATION, four_v2::ADDITIVE_MODULATION}) {
+        auto m = makeModule();
+        m->setModulationMode(mode);
+        for (int op = 0; op < 4; ++op) {
+            auto* q = fixed_quantity(*m, op, 50.f);
+            q->setDisplayValueString("A4");
+            Json saved(m->toJson());
+            auto restored = makeModule();
+            restored->fromJson(saved.p);
+            Json loaded(restored->toJson());
+            CHECK(json_equal(json_object_get(saved.p, "params"), json_object_get(loaded.p, "params")));
+            CHECK(json_equal(json_object_get(saved.p, "data"), json_object_get(loaded.p, "data")));
+            CHECK(json_object_size(json_object_get(saved.p, "data")) == 1); // Only existing modulation mode.
+            CHECK(restored->getModulationMode() == mode);
+            m->params[FourV2::OP1_FREQ_MODE_PARAM + op].setValue(four_v2::RATIO_MODE);
+            q->setValue(5.123f);
+            for (const auto* text : {"A4", "Eb5", "C-1", "B#3"}) {
+                q->setDisplayValueString(text);
+                CHECK(q->getValue() == 5.123f);
+            }
+            q->setDisplayValueString("3:2");
+            CHECK(q->getValue() == 3.f);
+            q->setValue(5.123f);
+            q->setDisplayValueString("1.5");
+            CHECK(q->getValue() == 3.f);
+            CHECK(m->params[FourV2::OP1_FINE_PARAM + op].getValue() == 50.f);
+            CHECK(m->getModulationMode() == mode);
+        }
+    }
+    std::puts("PASS: Ratio notes ignored, ratio entry preserved, note entry saves only existing numeric state");
+}
+
 int main()
 {
     // Rack normally seeds this at startup. Nonzero deterministic state is
@@ -505,6 +599,8 @@ int main()
     additive_silence_and_zero_cv_audio();
     mode_only_history();
     numeric_quantity_extremes_with_fine();
+    fixed_note_quantities_match_numeric_entry();
+    ratio_entry_and_numeric_serialization_unchanged();
     rack::plugin::plugins.clear();
     // Context destroys its engine/history. Plugin owns the registered model.
     return 0;
