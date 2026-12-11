@@ -10,6 +10,14 @@
 
 **Spec:** [Approved modulation design](../specs/2026-12-11-four-v2-modulation-design.md)
 
+## Execution status
+
+Tasks 1–4 are implemented, verified and committed. Task 5's automated checks,
+independent review and isolated Rack installation/restart are complete;
+normal-profile installation was sandbox-denied. Interactive UI/listening
+checks and final user acceptance remain pending. No follow-on work has begun.
+See [verification evidence and acceptance checklist](../../four-v2-modulation-verification.md).
+
 ## Global Constraints
 
 - Modify only the 17 bounded CV destinations: four each of Output, Warp, Fold and Feedback, plus PM Depth.

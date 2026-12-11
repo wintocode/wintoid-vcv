@@ -2,9 +2,11 @@
 
 Date: 2026-12-11
 
-Status: approved. All four technical decisions and the scope/sequencing were
-approved after written review. Prepare the detailed implementation/testing
-plan next; production implementation has not started.
+Status: approved and implemented locally, pending user evaluation in Rack.
+All four technical decisions and the scope/sequencing were approved after
+written review. See the [implementation plan](../plans/2026-12-11-four-v2-modulation.md)
+and [verification record](../../four-v2-modulation-verification.md) for current
+execution status; user acceptance is still required.
 
 Testing clarification: keep Rack automation to a small, focused SDK-linked
 executable rather than a new test framework. Distinguish direct module/engine
@@ -383,13 +385,13 @@ commands, host/Rack version, fixture provenance and remaining gaps. Windows
 checks remain explicitly unverified unless actually run. MetaModule is out
 of scope and must not appear as a completed or blocking test gate.
 
-### Current verification status
+### Verification status at design approval
 
-No feature code or feature-specific tests exist yet. During initial
-inspection, `make -C tests -B -j4 run` passed for the existing baseline; that
-is not evidence that the proposed migration works. No changed-plugin build,
-installation, Rack session, Windows test or MetaModule check has been done
-for this design.
+At design approval no feature code or feature-specific tests existed. During
+initial inspection, `make -C tests -B -j4 run` passed for the existing baseline;
+that was not evidence that migration worked. Current implementation/test and
+installation results are recorded separately in the verification record above,
+without treating design approval as verification or final user acceptance.
 
 ## Approved calls and execution gate
 

@@ -75,7 +75,8 @@ static void persistent_modes_and_old_restore()
         "{\"modulationMode\":\"additive\"}", "{\"modulationMode\":\"legacy\"}"};
     for (int i = 0; i < 10; ++i) {
         Json root(json_deep_copy(old.p));
-        json_object_set_new(root.p, "data", json_loads(variants[i], 0, nullptr));
+        Json data(json_loads(variants[i], JSON_DECODE_ANY, nullptr));
+        CHECK(json_object_set(root.p, "data", data.p) == 0);
         m->setModulationMode(ADDITIVE_MODULATION);
         m->fromJson(root.p);
         const auto want = i == 8 ? ADDITIVE_MODULATION : LEGACY_MODULATION;
@@ -103,27 +104,42 @@ static void mixed_modes_and_engine_lifecycle()
     Json patch(json_object());
     json_t* modules = json_array();
     json_object_set_new(patch.p, "modules", modules);
-    for (auto mode : {LEGACY_MODULATION, ADDITIVE_MODULATION}) {
-        auto m = makeModule();
-        m->setModulationMode(mode);
-        m->params[FourV2::OP1_OUTPUT_PARAM].setValue(.37f);
-        APP->engine->addModule(m.get());
-        json_array_append_new(modules, APP->engine->moduleToJson(m.get()));
+    const ModulationMode modes[] = {LEGACY_MODULATION, ADDITIVE_MODULATION};
+    const float levels[] = {.37f, .63f};
+    ModulePtr originals[] = {makeModule(), makeModule()};
+    for (size_t i = 0; i < 2; ++i) {
+        originals[i]->setModulationMode(modes[i]);
+        originals[i]->params[FourV2::OP1_OUTPUT_PARAM].setValue(levels[i]);
+        APP->engine->addModule(originals[i].get());
+    }
+    // Both source instances coexist before either is saved or inspected.
+    for (size_t i = 0; i < 2; ++i) {
+        CHECK(originals[i]->getModulationMode() == modes[i]);
+        json_array_append_new(modules, APP->engine->moduleToJson(originals[i].get()));
+    }
+    for (auto& m : originals) {
         APP->engine->removeModule(m.get());
+        m.reset();
+    }
+    ModulePtr restored[] = {makeModule(), makeModule()};
+    for (size_t i = 0; i < 2; ++i) {
+        APP->engine->addModule(restored[i].get());
+        APP->engine->moduleFromJson(restored[i].get(), json_array_get(modules, i));
+    }
+    // Restore both before checking either: a shared mode must fail here too.
+    for (size_t i = 0; i < 2; ++i) {
+        CHECK(restored[i]->getModulationMode() == modes[i]);
+        NEAR(restored[i]->params[FourV2::OP1_OUTPUT_PARAM].getValue(), levels[i]);
     }
     for (size_t i = 0; i < 2; ++i) {
-        auto m = makeModule();
-        APP->engine->addModule(m.get());
-        APP->engine->moduleFromJson(m.get(), json_array_get(modules, i));
-        const auto mode = i == 0 ? LEGACY_MODULATION : ADDITIVE_MODULATION;
-        CHECK(m->getModulationMode() == mode);
-        NEAR(m->params[FourV2::OP1_OUTPUT_PARAM].getValue(), .37f);
+        auto& m = restored[i];
+        const auto mode = modes[i];
         Json cloneData(APP->engine->moduleToJson(m.get()));
         Module::jsonStripIds(cloneData.p);
         auto clone = makeModule();
         clone->fromJson(cloneData.p);
         CHECK(clone->getModulationMode() == mode);
-        NEAR(clone->params[FourV2::OP1_OUTPUT_PARAM].getValue(), .37f);
+        NEAR(clone->params[FourV2::OP1_OUTPUT_PARAM].getValue(), levels[i]);
         APP->engine->resetModule(m.get());
         CHECK(m->getModulationMode() == mode);
         NEAR(m->params[FourV2::OP1_OUTPUT_PARAM].getValue(), 1.f);
@@ -419,6 +435,9 @@ static void mode_only_history()
 
 int main()
 {
+    // Rack normally seeds this at startup. Nonzero deterministic state is
+    // needed when multiple live modules request distinct engine IDs.
+    rack::random::local().seed(1, 2);
     rack::Context context;
     rack::contextSet(&context);
     context.engine = new rack::engine::Engine;
@@ -432,9 +451,9 @@ int main()
     other->slug = "Other";
     plugin.addModel(other);
     rack::plugin::plugins.push_back(&plugin);
+    mixed_modes_and_engine_lifecycle();
     sdk_callback_and_identity();
     persistent_modes_and_old_restore();
-    mixed_modes_and_engine_lifecycle();
     legacy_sample_equivalence();
     composed_parameters();
     additive_silence_and_zero_cv_audio();

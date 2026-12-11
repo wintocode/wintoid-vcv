@@ -20,10 +20,12 @@ implementation checkpoints `a2f9d3f`, `4d8c6cc`, `1321bd4`, `7510ece`.
 | Real Rack-linked suite | passed | `make -C tests -B rack-run RACK_DIR=../Rack-SDK`; also passed with strict `-O3` |
 | Actual baseline/current optimized module comparison | passed | Temporary diagnostic with `-O3 -funsafe-math-optimizations`: 135,168 exact lane samples, all 16 algorithms, four rates, 1/16/4/1 voices and all 17 composed controls |
 | Forced plugin rebuild | passed | `make -B -j4` |
-| Package/install | not run | `make install` |
-| Full Rack restart and installed binary | not run | Verify new process and installed dylib |
-| Normal-profile post-sync whitelist | not run | `AGENTS.md` jq predicate |
-| Independent design/compatibility review | not run | Final code review |
+| Normal-profile install | failed | `make install` built the package but sandbox denied access to the normal Rack user directory; normal profile was not changed |
+| Isolated development-profile install | passed | `make install PLUGINS_DIR=<temporary-profile>/plugins`; Rack extracted the package and loaded wintoid 2.3.3 |
+| Full Rack restart and installed binary | passed | Cold launch/restart in the isolated profile, Rack 2.6.6; packaged and loaded dylib SHA-256 both `fa93f7a97c71cdc571ae81b33acf244e71392ec97ff6af1b20c19d55746253bd` |
+| Normal-profile post-sync whitelist | not run | Normal profile inaccessible; isolated dev mode disables Library sync and its absent wintoid whitelist entry is expected |
+| Independent design/compatibility review | passed | No production blocker; mixed-instance and malformed-scalar regression gaps corrected after review, with failing checks/mutation tests followed by a passing suite |
+| Real Rack mixed-mode autosave/reload | passed | Isolated Rack loaded an old-format Legacy instance and an explicit Additive instance, wrote both modes to autosave, then reloaded that saved state in a new process with modes retained |
 | Windows | not run | No cross-platform claims |
 | MetaModule | out of scope | No consumer investigation/build/hardware checks |
 
@@ -33,6 +35,29 @@ the supplied `libRack` is not instrumented. Headless setup uses Rack's
 internal engine/history constructors and clear operations, which produce SDK
 deprecation warnings. The normal plugin build has the existing Rack SDK
 macOS 10.9/libc++ deployment-target warning. These are not new DSP warnings.
+
+### Rack installation and UI limitations
+
+The normal profile is sandbox-inaccessible, so installation used the isolated
+profile permitted by `AGENTS.md`, without editing normal settings or presets.
+The SDK-packaged dylib expects `/tmp/Rack2/libRack.dylib`; the initial development
+launch could not load it because that library alias was absent. Creating the
+expected temporary `/tmp/Rack2` symlink to the installed Rack Resources directory
+and fully restarting the isolated instance resolved the load failure. No source,
+SDK, package contents or compiler flags were changed for this environment fix.
+
+Rack logs confirm successful plugin loading, both FourV2 module restorations,
+widget creation and entry into the running window. The development acceptance
+patch is a temporary copy with one old-format Legacy instance and one explicit
+Additive instance. The actual browser/menu appearance and listening checks
+remain pending: screenshot capture and System Events access were sandbox-denied.
+Do not describe log evidence as visual browser verification.
+
+For evaluation in the normal profile, fully quit Rack, run `make install`
+from an unrestricted terminal in the repository, and relaunch. Follow the
+normal whitelist check in `AGENTS.md` after Library sync. Alternatively use
+the already-launched isolated development instance; it contains only Core and
+wintoid, not the normal profile's other plugins.
 
 ### Optimized-reference diagnostic
 
@@ -74,7 +99,25 @@ The old `.vcvm` fixture was serialized before feature changes. The two-module
 old patch was assembled from that captured JSON; it is not presented as a
 historical user patch. See [fixture provenance](../tests/fixtures/four_v2/README.md).
 The headless suite does not create windows or exercise actual browser,
-clipboard, preset dialogs, complete patch-file loading or listening.
+clipboard, preset dialogs, complete patch-file loading or listening. The
+separate application run verifies full mixed-mode patch loading and autosave
+restoration through the real Rack process, not the Save dialog/menu workflow.
+
+### Review corrections
+
+The independent review found no production blocker or unrelated DSP change.
+It identified that the mixed-mode regression initially tested each module
+sequentially. It now keeps both originals alive while saving, then restores
+both before inspecting either, with distinct Output values. A deliberate
+shared-mode mutation fails the strengthened check; the real per-instance
+implementation passes. Deterministic nonzero Rack RNG seeding supplies distinct
+module IDs in the headless startup, as normal Rack initialization would.
+
+Malformed scalar fixture parsing now uses `JSON_DECODE_ANY` and checks insertion
+success, so null/string data are truly exercised rather than silently omitted.
+The guard failed before the decoding fix and passed afterward. Neither review
+correction changes production code; no remaining production issue was identified.
+Manual acceptance and platform limitations remain as recorded below.
 
 ## Practical Rack acceptance tests
 
