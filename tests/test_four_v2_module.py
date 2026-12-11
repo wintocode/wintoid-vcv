@@ -316,7 +316,8 @@ class FourV2ModuleContractTest(unittest.TestCase):
         self.assertIn("coarse_quantity->fineParamId = fine_ids[op]", source)
         self.assertNotIn("void setValue", source)
         self.assertNotIn("onButton(", source)
-        self.assertNotIn("appendContextMenu(", source)
+        quantity = block_body(source, "struct CoarseParamQuantity")
+        self.assertNotIn("appendContextMenu(", quantity)
 
     def test_frequency_display_reads_live_param_quantities_in_layer_draw(self):
         source = self.require_source()
@@ -373,7 +374,12 @@ class FourV2ModuleContractTest(unittest.TestCase):
                 self.assertIn(contract, source)
 
         self.assertNotIn("onDrag(", source)
-        self.assertNotIn("appendContextMenu(", source)
+        for name in ("struct AlgorithmRoutingDisplay", "struct OperatorFrequencyDisplay"):
+            self.assertNotIn("appendContextMenu(", block_body(source, name))
+        widget = block_body(source, "struct FourV2Widget")
+        self.assertIn("appendContextMenu(", widget)
+        for label in ('"Modulation mode"', '"Additive"', '"Legacy"'):
+            self.assertIn(label, widget)
 
     def test_registration_and_manifest_are_added_after_existing_models(self):
         source = self.require_source()

@@ -369,6 +369,54 @@ static void additive_silence_and_zero_cv_audio()
     std::puts("PASS: inactive envelope silence, active envelope sound, zero-CV depth/cable audio identity and audio-rate CV");
 }
 
+static void mode_only_history()
+{
+    using namespace four_v2;
+    APP->history->clear();
+    auto m = makeModule();
+    APP->engine->addModule(m.get());
+    tick(*m);
+    const float phase = m->engineStates[0].ops[0].phase;
+    CHECK(!setFourV2ModulationModeWithHistory(nullptr, LEGACY_MODULATION));
+    CHECK(!setFourV2ModulationModeWithHistory(m.get(), ADDITIVE_MODULATION));
+    CHECK(APP->history->actions.empty());
+    CHECK(setFourV2ModulationModeWithHistory(m.get(), LEGACY_MODULATION));
+    CHECK(m->getModulationMode() == LEGACY_MODULATION);
+    CHECK(m->engineStates[0].ops[0].phase == phase);
+    CHECK(APP->history->actions.size() == 1);
+    CHECK(!setFourV2ModulationModeWithHistory(m.get(), LEGACY_MODULATION));
+    CHECK(APP->history->actions.size() == 1);
+    m->params[6].setValue(9.f);
+    APP->history->undo();
+    CHECK(m->getModulationMode() == ADDITIVE_MODULATION);
+    NEAR(m->params[6].getValue(), 9.f);
+    CHECK(m->engineStates[0].ops[0].phase == phase);
+    APP->history->redo();
+    CHECK(m->getModulationMode() == LEGACY_MODULATION);
+    NEAR(m->params[6].getValue(), 9.f);
+    auto* action = dynamic_cast<FourV2ModulationModeChange*>(APP->history->actions.back());
+    CHECK(action);
+    const int64_t id = m->id;
+    APP->engine->removeModule(m.get());
+    m.reset();
+    action->undo(); action->redo(); // No stale pointer when the module is gone.
+    auto restored = makeModule();
+    restored->id = id;
+    APP->engine->addModule(restored.get());
+    action->redo();
+    CHECK(restored->getModulationMode() == LEGACY_MODULATION);
+    action->undo();
+    CHECK(restored->getModulationMode() == ADDITIVE_MODULATION);
+    APP->engine->removeModule(restored.get());
+    Module other;
+    other.id = id;
+    APP->engine->addModule(&other);
+    action->redo(); action->undo(); // Wrong module type with the same ID is safe.
+    APP->engine->removeModule(&other);
+    APP->history->clear();
+    std::puts("PASS: explicit mode-only history, no-op selection, phase preservation and removed/restored module safety");
+}
+
 int main()
 {
     rack::Context context;
@@ -390,6 +438,7 @@ int main()
     legacy_sample_equivalence();
     composed_parameters();
     additive_silence_and_zero_cv_audio();
+    mode_only_history();
     rack::plugin::plugins.clear();
     // Context destroys its engine/history. Plugin owns the registered model.
     return 0;

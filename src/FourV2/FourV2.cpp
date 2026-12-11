@@ -547,6 +547,36 @@ struct FourV2 : Module {
     }
 };
 
+struct FourV2ModulationModeChange : history::ModuleAction {
+    four_v2::ModulationMode oldMode = four_v2::ADDITIVE_MODULATION;
+    four_v2::ModulationMode newMode = four_v2::ADDITIVE_MODULATION;
+
+    void apply(four_v2::ModulationMode mode)
+    {
+        auto* module = dynamic_cast<FourV2*>(APP->engine->getModule(moduleId));
+        if (module)
+            module->setModulationMode(mode);
+    }
+
+    void undo() override { apply(oldMode); }
+    void redo() override { apply(newMode); }
+};
+
+static bool setFourV2ModulationModeWithHistory(
+    FourV2* module, four_v2::ModulationMode mode)
+{
+    if (!module || module->getModulationMode() == mode)
+        return false;
+    auto* action = new FourV2ModulationModeChange;
+    action->name = "change modulation mode";
+    action->moduleId = module->id;
+    action->oldMode = module->getModulationMode();
+    action->newMode = mode;
+    module->setModulationMode(mode);
+    APP->history->push(action);
+    return true;
+}
+
 struct FourV2PanelLabels : Widget {
     struct Label {
         float x;
@@ -964,6 +994,26 @@ struct OperatorFrequencyDisplay : Widget {
 };
 
 struct FourV2Widget : ModuleWidget {
+    void appendContextMenu(Menu* menu) override
+    {
+        auto* four = dynamic_cast<FourV2*>(module);
+        if (!four)
+            return;
+        menu->addChild(new MenuSeparator);
+        menu->addChild(createSubmenuItem("Modulation mode", "", [four](Menu* submenu) {
+            submenu->addChild(createCheckMenuItem("Additive", "", [four]() {
+                return four->getModulationMode() == four_v2::ADDITIVE_MODULATION;
+            }, [four]() {
+                setFourV2ModulationModeWithHistory(four, four_v2::ADDITIVE_MODULATION);
+            }));
+            submenu->addChild(createCheckMenuItem("Legacy", "", [four]() {
+                return four->getModulationMode() == four_v2::LEGACY_MODULATION;
+            }, [four]() {
+                setFourV2ModulationModeWithHistory(four, four_v2::LEGACY_MODULATION);
+            }));
+        }));
+    }
+
     FourV2Widget(FourV2* module)
     {
         setModule(module);
