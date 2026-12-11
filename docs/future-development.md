@@ -9,9 +9,9 @@ design before preparing an implementation plan.
 
 FourV2 additive modulation and Legacy compatibility have been implemented and
 accepted after Rack evaluation. See [the modulation design](superpowers/specs/2026-12-11-four-v2-modulation-design.md).
-The current task is Fixed-mode musical note entry; its focused design and
-implementation/testing plan are approved. Rack user evaluation is required
-before acceptance; no performance or other follow-on work is authorized.
+The current task is Fixed-mode musical note entry; its approved design and
+plan are implemented locally, pending Rack user evaluation and acceptance.
+No performance investigation or other follow-on work is authorized.
 
 The agreed development order is:
 
@@ -30,8 +30,9 @@ implementation of the next; each requires its own approved design and plan.
 **Status:** [focused design](superpowers/specs/2026-12-11-four-v2-note-entry-design.md)
 approved, including extreme-octave handling and complete quantity testing near
 float limits with nonzero Fine. The [implementation/testing plan](superpowers/plans/2026-12-11-four-v2-note-entry.md)
-is approved for native implementation on main. User evaluation and acceptance
-in Rack remain required before any separately authorized next stage.
+is implemented locally on main with parser and actual-quantity regression
+coverage. User evaluation and acceptance in Rack remain required before any
+separately authorized next stage.
 
 - Add an opt-in note parser in `src/text_entry.h`, used only by FourV2's
   Fixed-mode frequency quantity. Keep existing numerical parsing unchanged

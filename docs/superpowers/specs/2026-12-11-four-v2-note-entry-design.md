@@ -2,8 +2,9 @@
 
 Date: 2026-12-11
 
-Status: approved, including extreme-octave handling. Prepare and review the
-implementation/testing plan before code changes. Additional approval-stage
+Status: approved and implemented locally, pending user evaluation in Rack.
+See the [implementation plan](../plans/2026-12-11-four-v2-note-entry.md) for
+verification evidence and delivery status. Additional approval-stage
 requirement: characterize near-maximum float Hz through the complete quantity
 conversion with nonzero Fine, especially negative Fine, without changing
 existing numerical semantics or silently fixing pre-existing issues.
@@ -220,15 +221,16 @@ Extend existing tests, not infrastructure:
   entry with nonzero Fine, check invalid text and range endpoints, and confirm
   Ratio entry remains unchanged. User acceptance precedes the performance pass.
 
-No note parser, quantity integration or feature regression tests have been
-implemented. The planning-stage existing-helper probe above is not complete
-quantity verification. Windows remains unverified; MetaModule is outside scope.
-Keep all repository text technical/musical without external attribution or
-private sources.
+Parser and actual quantity regressions are now implemented, including the
+complete near-float-limit conversion path with nonzero Fine. Current results
+and installation/user-acceptance status are recorded in the implementation
+plan. No frequency-model or DSP change was required. Windows remains unverified;
+MetaModule is outside scope. Keep all repository text technical/musical without
+external attribution or private sources.
 
 ## Approval gate
 
-The focused design and extreme-octave policy are approved. Review the detailed
-implementation/testing plan before product changes. No profiling or unrelated
-follow-on work is authorized; Rack user evaluation and acceptance are required
-before moving on to the performance investigation.
+The focused design, extreme-octave policy and implementation/testing plan are
+approved. No profiling or unrelated follow-on work is authorized; Rack user
+evaluation and acceptance, followed by separate authorization for the next
+stage, are required before the performance investigation.

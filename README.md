@@ -61,6 +61,16 @@ The Algorithm control is numbered 1–16, matching the topology number below.
 - **Fixed mode** uses the same Coarse control continuously and maps it
   exponentially from approximately 1 Hz to 10 kHz. It is not quantised to the
   ratio zones. Fine tuning is in cents and applies in both modes.
+- **Fixed-frequency text entry:** right-click an operator's Coarse knob and
+  edit its value using Hz (`440`, `2.5 kHz`) or musical notes (`C2`, `A4`,
+  `D#5`, `Eb5`, `C-1`). Notes use A4 = 440 Hz, accept upper/lower case,
+  surrounding whitespace and signed octaves; sharps and flats are enharmonic.
+  No internal spaces or note suffixes are accepted. Entry targets the resulting
+  frequency while leaving Fine unchanged, just like numerical Hz entry.
+  Frequencies outside the reachable range clamp at the Coarse endpoints, which
+  shift with Fine. Invalid text or frequencies too large for float Hz are
+  ignored; extremely low valid notes reach the lower endpoint, not zero Hz.
+  Ratio-mode entry remains unchanged and does not accept note names.
 - Each operator has a read-only frequency display showing its selected ratio or
   fixed frequency; the routing display is also informational.
 

@@ -10,8 +10,9 @@
 
 **Spec:** [Approved note-entry design](../specs/2026-12-11-four-v2-note-entry-design.md)
 
-**Status:** approved for native implementation directly on main. Implementation
-and Rack user acceptance will be tracked separately; no follow-on work is authorized.
+**Status:** implemented and verified on main, installed and cold-launched in an
+isolated Rack profile. Normal-profile installation was sandbox-denied. Rack
+user acceptance remains pending; no follow-on work is authorized.
 
 ## Global Constraints
 
@@ -87,8 +88,77 @@ B123-equivalent Hz and half max at Fine -100/-50/-1/0/+50/+100. All returned
 Coarse 14 and finite resulting Hz. Max/next-down with negative Fine and B123
 with Fine -100 produced intermediate positive infinity in division, safely
 clamped by the current inverse. No source change was made for that probe.
-Complete quantity verification is explicitly Task 1/2 work, not a result
-already established by this plan. No note parser or feature tests exist yet.
+That planning-stage probe was not complete quantity verification; the actual
+quantity path has since passed the Task 1/2 regressions, including all four
+operators, both modulation modes and nonzero Fine. The internal numerical
+overflow/clamping behavior remains unchanged; no model or DSP fix was needed.
+
+## Execution evidence and remaining acceptance
+
+| Check | Result |
+| --- | --- |
+| Pre-change portable and SDK-linked baselines | passed |
+| Parser TDD | missing API failed first; all 15 text-entry test groups then passed |
+| Actual quantity TDD | note entry failed first; full quantity regressions then passed |
+| Complete max/next-down/B123/half-max numerical path, all operators and Fine settings | passed |
+| Note-vs-numeric entry, enharmonic/negative/extreme notes, numeric round trips and JSON preservation | passed |
+| Existing modulation and unrelated regressions after integration | passed |
+| Final forced portable/SDK-linked suites and plugin build | passed — `make -C tests -B -j4 run`, `make -C tests -B rack-run RACK_DIR=../Rack-SDK`, `make -B -j4` |
+| Final scope review | passed — independent read-only review found no critical/important issue; production changes limited to the note parser and Fixed branch |
+| Normal profile install and whitelist | install blocked by sandbox at normal user directory; whitelist not checked and settings/presets not changed |
+| Isolated profile install/restart | passed — `make install PLUGINS_DIR=<temporary-profile>/plugins`, then a cold Rack 2.6.6 launch loaded wintoid 2.3.3 and the acceptance patch |
+| Interactive Rack acceptance | pending user evaluation |
+| Windows | not run |
+| MetaModule/performance/visualization/companions | out of scope |
+
+The suites use existing ASan/UBSan settings; supplied Rack library internals
+are not instrumented. Existing SDK engine/history construction deprecation
+warnings and the normal SDK macOS deployment-target warning are distinct
+from project-source warnings. Record actual installation evidence and user
+reports here; do not infer GUI success from headless checks.
+
+The packaged and loaded isolated-profile dylibs have matching SHA-256
+`4c610e686b9f6a55f221c4fbc2f9d2dc217acdf3dd7fec47b40bcd77ff8af8e0`.
+Rack logs confirm package extraction, plugin/model loading and the running
+window. Development mode has Library sync disabled and its absent wintoid
+whitelist entry is expected. Browser appearance and actual text-field actions
+are not inferred from those logs; they remain user checks. The standard
+`/tmp/Rack2` library alias points to the installed Rack Resources directory;
+no linker/package/SDK source change was made.
+
+For the normal profile, quit Rack and run `make install` in an unrestricted
+terminal, then fully relaunch and follow the `AGENTS.md` post-sync whitelist
+check. The isolated evaluation profile contains only Core and wintoid, not
+the normal profile's other plugins.
+
+### Final review notes
+
+No production fix was requested by the independent review. Two optional test
+coverage additions are deferred: malformed saturated negative octaves with
+extra sign/internal whitespace/NUL tails (the existing saturated `x`-tail and
+ordinary malformed cases pass), and explicitly parsing B3 alongside the
+existing Cb4 reference-frequency check. The parser currently handles these
+cases correctly; the review classified both as minor coverage additions,
+not implementation defects. The final verification row was updated as part
+of delivery. No second framework or frequency-model refactor was introduced.
+
+Installed GUI editing, visual browser checks, listening and save-dialog
+workflows remain unverified until user evaluation. Windows is unverified;
+MetaModule and other future work are outside this delivery. There has been
+no push, version bump or release.
+
+### Interactive acceptance checklist
+
+1. In Fixed mode, right-click Coarse and enter C2, A4, D#5/Eb5 and C-1; check
+   approximately 65.406/440/622.254/8.176 Hz, with Fine at zero initially.
+2. Set Fine to +50, then -100 cents. At each setting, enter A4 and then 440:
+   frequency should stay near 440 Hz and Fine must not move.
+3. Try C-4 with Fine +100 (lower-end clamp), C20 (upper-end clamp) and B123
+   with Fine -100 (finite upper-end result around 9.44 kHz). H4 and C124
+   should leave the previous value unchanged.
+4. Switch to Ratio mode: A4 must be ignored and 3:2 must still work.
+5. Save/reopen a patch after note entry; the numeric frequency, Fine and
+   selected modulation mode must persist. Acceptance remains with the user.
 
 ## Execution handoff
 
