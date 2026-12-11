@@ -6,6 +6,19 @@ Always write the project and product name as `wintoid` in lowercase, including
 user-facing text and documentation. Internal identifiers and file names may
 retain their existing casing when required for compatibility.
 
+## Scope and exploratory ideas
+
+`docs/future-development.md` records deferred tasks and exploratory ideas.
+It is not authorization to implement, prototype, introduce supporting
+infrastructure, or refactor architecture. Promote an idea to a formal design
+specification only after discussion and approval, then obtain design approval
+before preparing an implementation plan. Keep separately approved workstreams
+separate; agreement on a future objective does not authorize starting it.
+
+Repository content and development records must describe technical and musical
+motivations only. Do not identify external individuals, attribute feedback,
+or refer to private correspondence or unpublished communications.
+
 ## Installing changes into VCV Rack
 
 After any plugin source, panel, or `res/` asset change, building the local

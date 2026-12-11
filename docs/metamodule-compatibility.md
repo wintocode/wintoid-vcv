@@ -68,6 +68,35 @@ that behaviour for existing VCV patches, but do not copy it into FourV2 or the
 MetaModule consumer. FourV2 uses the straightforward signed input multiplied by
 its unipolar `0–1` attenuator and by `0.1` cycles per volt.
 
+## Deferred FourV2 modulation-mode compatibility
+
+The Rack-only [modulation design](superpowers/specs/2026-12-11-four-v2-modulation-design.md)
+proposes persistent per-module Additive and Legacy modes, with a Rack context
+menu. Its written design is approved; implementation has not started.
+The existing handoff below describes current behavior, not an instruction to
+force all future modules into Legacy normalization.
+
+MetaModule integration, sibling-repository investigation, compatibility probes
+and host-side mode selection are explicitly outside that project. Unresolved
+MetaModule requirements must not block the Rack implementation. Avoid
+unnecessary portability regressions, but do not add speculative adapter code.
+
+Before a separate consumer refresh, verify:
+
+- Persistent mode storage and restoration, including absent custom data in
+  old patches/presets and explicit state in new saves.
+- Additive factory defaults and unchanged Legacy DSP; no silent mode loss.
+- How mode inspection/selection is exposed without relying on Rack menus.
+  The existing no-required-context-menu contract needs an explicit amendment
+  for the Rack compatibility setting; a consumer solution is not designed here.
+- The consumer's actual lifecycle/serialization hooks and atomic support;
+  do not assume Rack's `fromJson()` dispatch is reproduced.
+- Any later modulation visualization's display support and hardware cost,
+  independently of the core modulation behavior.
+
+These are outstanding requirements, not verified compatibility claims or
+authorization to modify the sibling repository.
+
 ## FourV2 handoff
 
 The future MetaModule consumer must treat FourV2's generated panel and shared
