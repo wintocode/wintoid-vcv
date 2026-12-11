@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
+#include <limits>
 #include "../src/FourV2/engine.h"
 
 namespace four_v2 {
@@ -433,6 +434,51 @@ static void mode_only_history()
     std::puts("PASS: explicit mode-only history, no-op selection, phase preservation and removed/restored module safety");
 }
 
+static std::string precise_hz(float hz)
+{
+    char text[64];
+    std::snprintf(text, sizeof(text), "%.*g", std::numeric_limits<float>::max_digits10,
+                  static_cast<double>(hz));
+    return text;
+}
+
+static ParamQuantity* fixed_quantity(FourV2& m, int op, float fine)
+{
+    m.params[FourV2::OP1_FREQ_MODE_PARAM + op].setValue(four_v2::FIXED_MODE);
+    m.params[FourV2::OP1_FINE_PARAM + op].setValue(fine);
+    auto* q = m.getParamQuantity(FourV2::OP1_COARSE_PARAM + op);
+    q->smoothEnabled = false; // Inspect the actual setter result immediately.
+    return q;
+}
+
+static void numeric_quantity_extremes_with_fine()
+{
+    const float max = std::numeric_limits<float>::max();
+    const float targets[] = {max, std::nextafter(max, 0.f), 3.28241755e38f, max / 2.f};
+    for (auto mode : {four_v2::LEGACY_MODULATION, four_v2::ADDITIVE_MODULATION}) {
+        auto m = makeModule();
+        m->setModulationMode(mode);
+        for (int op = 0; op < 4; ++op)
+            for (float fine : {-100.f, -50.f, -1.f, 0.f, 50.f, 100.f}) {
+                auto* q = fixed_quantity(*m, op, fine);
+                for (float target : targets) {
+                    q->setValue(5.123f);
+                    q->setDisplayValueString(precise_hz(target));
+                    CHECK(q->getValue() == 14.f);
+                    CHECK(m->params[FourV2::OP1_COARSE_PARAM + op].getValue() == 14.f);
+                    CHECK(std::isfinite(four_v2::fixed_frequency(q->getValue(), fine)));
+                    CHECK(m->params[FourV2::OP1_FINE_PARAM + op].getValue() == fine);
+                    CHECK(m->getModulationMode() == mode);
+                }
+                q->setValue(5.123f);
+                const float before = q->getValue();
+                q->setDisplayValueString("1e999");
+                CHECK(q->getValue() == before);
+            }
+    }
+    std::puts("PASS: existing numeric quantity at max/next-down/B123/half-max Hz, all operators and nonzero Fine");
+}
+
 int main()
 {
     // Rack normally seeds this at startup. Nonzero deterministic state is
@@ -458,6 +504,7 @@ int main()
     composed_parameters();
     additive_silence_and_zero_cv_audio();
     mode_only_history();
+    numeric_quantity_extremes_with_fine();
     rack::plugin::plugins.clear();
     // Context destroys its engine/history. Plugin owns the registered model.
     return 0;

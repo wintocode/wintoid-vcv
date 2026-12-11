@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <limits>
 #include <string>
 
 namespace wintoid {
@@ -73,6 +74,73 @@ inline bool parse_frequency_hz(const std::string& text, float& hz)
     else
         return false;
     return std::isfinite(hz);
+}
+
+// Opt-in note entry (A4 = 440 Hz). Numeric frequency parsing stays unchanged.
+// Validate by string length so embedded NUL or junk cannot truncate a note.
+inline bool parse_note_frequency_hz(const std::string& text, float& hz)
+{
+    size_t first = 0;
+    size_t end = text.size();
+    while (first < end && std::isspace(static_cast<unsigned char>(text[first])))
+        ++first;
+    while (end > first && std::isspace(static_cast<unsigned char>(text[end - 1])))
+        --end;
+    if (first == end)
+        return false;
+
+    char letter = text[first++];
+    if (letter >= 'a' && letter <= 'g')
+        letter -= 'a' - 'A';
+    if (letter < 'A' || letter > 'G')
+        return false;
+    static const int pitchClasses[] = {9, 11, 0, 2, 4, 5, 7}; // A through G
+    int pitch = pitchClasses[letter - 'A'];
+    if (first < end && text[first] == '#') {
+        ++pitch;
+        ++first;
+    }
+    else if (first < end && (text[first] == 'b' || text[first] == 'B')) {
+        --pitch;
+        ++first;
+    }
+    bool negative = false;
+    if (first < end && (text[first] == '-' || text[first] == '+'))
+        negative = text[first++] == '-';
+    if (first == end)
+        return false;
+
+    // Saturation is a computation guard, not a musical octave restriction.
+    // Even after saturation every character must still be a decimal digit.
+    int magnitude = 0;
+    for (; first < end; ++first) {
+        const char c = text[first];
+        if (c < '0' || c > '9')
+            return false;
+        magnitude = magnitude * 10 + (c - '0');
+        if (magnitude > 256)
+            magnitude = 256;
+    }
+    if (magnitude == 256) {
+        if (!negative)
+            return false;
+        hz = 0.f;
+        return true;
+    }
+    const int octave = negative ? -magnitude : magnitude;
+    const int semitone = 12 * (octave + 1) + pitch;
+    const double frequency = 440.0 * std::exp2((semitone - 69) / 12.0);
+    if (!std::isfinite(frequency) || frequency > std::numeric_limits<float>::max())
+        return false;
+
+    // Handle values below the smallest positive float before narrowing,
+    // including rounding to the first subnormal rather than always to zero.
+    const float leastPositive = std::numeric_limits<float>::denorm_min() > 0.f
+        ? std::numeric_limits<float>::denorm_min() : std::numeric_limits<float>::min();
+    hz = frequency < leastPositive
+        ? (frequency > static_cast<double>(leastPositive) * 0.5 ? leastPositive : 0.f)
+        : static_cast<float>(frequency);
+    return true;
 }
 
 // "3:2", "1:4", "0.25:1", "1.5" -> positive frequency ratio.

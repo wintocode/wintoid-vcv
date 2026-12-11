@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#include <limits>
 
 static int tests_run = 0;
 static int tests_passed = 0;
@@ -49,6 +50,68 @@ static float ratio_of(const char* text)
     float ratio = NAN;
     ASSERT(parse_ratio(text, ratio));
     return ratio;
+}
+
+TEST(note_frequency_accepts_reference_pitches_case_and_spelling)
+{
+    struct Case { const char* text; float hz; };
+    const Case cases[] = {
+        {"C2", 65.406391f}, {"C4", 261.625565f}, {"A4", 440.f},
+        {"D#5", 622.253967f}, {"Eb5", 622.253967f}, {"eb5", 622.253967f},
+        {"EB5", 622.253967f}, {"a4", 440.f}, {"A+4", 440.f},
+        {"C04", 261.625565f}, {" \tA4\r\n ", 440.f},
+        {"C-1", 8.1757989156f}, {"B#3", 261.625565f}, {"Cb4", 246.941651f},
+    };
+    for (const auto& c : cases) {
+        float hz = -123.f;
+        ASSERT(wintoid::text_entry::parse_note_frequency_hz(c.text, hz));
+        ASSERT_NEAR(hz, c.hz, c.hz * 1e-6f);
+        float numeric = 123.f;
+        ASSERT(!parse_frequency_hz(c.text, numeric));
+    }
+}
+
+TEST(note_frequency_rejects_invalid_text_without_changing_output)
+{
+    const std::string cases[] = {"", " ", "H4", "A", "C#", "C 4", "C# 4", "C--1",
+        "C4.5", "C##4", "Ebb5", "A4 Hz", "A4junk", "C♯4", "E♭5",
+        "C+-1", "C-+1", "C+", std::string("A4\0junk", 7), std::string("\0A4", 3)};
+    for (const auto& text : cases) {
+        float hz = 123.f;
+        ASSERT(!wintoid::text_entry::parse_note_frequency_hz(text, hz));
+        ASSERT(hz == 123.f);
+    }
+}
+
+TEST(note_frequency_handles_extreme_and_long_octaves_safely)
+{
+    using wintoid::text_entry::parse_note_frequency_hz;
+    float hz = 0.f;
+    ASSERT(parse_note_frequency_hz("B123", hz));
+    ASSERT(isfinite(hz) && hz > std::numeric_limits<float>::max() * .9f);
+    ASSERT(hz <= std::numeric_limits<float>::max());
+    hz = 123.f;
+    ASSERT(!parse_note_frequency_hz("C124", hz));
+    ASSERT(hz == 123.f);
+    const std::string digits(10000, '9');
+    ASSERT(!parse_note_frequency_hz("C" + digits, hz));
+    ASSERT(hz == 123.f);
+    ASSERT(parse_note_frequency_hz("C-" + digits, hz));
+    ASSERT(hz == 0.f);
+    ASSERT(parse_note_frequency_hz("A" + std::string(10000, '0') + "4", hz));
+    ASSERT(hz == 440.f);
+    for (const auto& text : {"C-" + digits + "x", "C" + digits + "x",
+                            "A" + std::string(10000, '0') + "4x"}) {
+        hz = 123.f;
+        ASSERT(!parse_note_frequency_hz(text, hz));
+        ASSERT(hz == 123.f);
+    }
+    ASSERT(parse_note_frequency_hz("C-153", hz));
+    ASSERT(hz == std::numeric_limits<float>::denorm_min());
+    ASSERT(parse_note_frequency_hz("C-154", hz));
+    ASSERT(hz == std::numeric_limits<float>::denorm_min());
+    ASSERT(parse_note_frequency_hz("C-155", hz));
+    ASSERT(hz == 0.f);
 }
 
 TEST(frequency_accepts_bare_numbers_and_displayed_units)
@@ -217,6 +280,9 @@ TEST(four_v1_fixed_entry_inverts_the_exponential_knob)
 int main()
 {
     printf("Text entry tests:\n");
+    run_note_frequency_accepts_reference_pitches_case_and_spelling();
+    run_note_frequency_rejects_invalid_text_without_changing_output();
+    run_note_frequency_handles_extreme_and_long_octaves_safely();
     run_frequency_accepts_bare_numbers_and_displayed_units();
     run_frequency_rejects_other_text();
     run_ratio_accepts_labels_and_plain_multipliers();
