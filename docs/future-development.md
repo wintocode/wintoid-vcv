@@ -7,10 +7,11 @@ architectural refactoring. Promote an item to a design specification under
 `docs/superpowers/specs/` only after discussion and approval; approve that
 design before preparing an implementation plan.
 
-The immediate project is limited to FourV2 additive modulation and Legacy
-compatibility. See [the modulation design](superpowers/specs/2026-12-11-four-v2-modulation-design.md).
-Complete implementation, testing, installation and Rack evaluation of that
-project, then review the results before starting another functional change.
+FourV2 additive modulation and Legacy compatibility have been implemented and
+accepted after Rack evaluation. See [the modulation design](superpowers/specs/2026-12-11-four-v2-modulation-design.md).
+The current task is Fixed-mode musical note entry; its focused design and
+implementation/testing plan are approved. Rack user evaluation is required
+before acceptance; no performance or other follow-on work is authorized.
 
 The agreed development order is:
 
@@ -21,12 +22,16 @@ The agreed development order is:
    design approval; it may be simplified, deferred or abandoned.
 
 MetaModule integration and companion modules remain separate longer-term
-projects. This ordering does not broaden or interrupt the modulation project.
-No follow-on implementation starts before its user evaluation and acceptance.
+projects. Keep the workstreams separate. Acceptance of one does not authorize
+implementation of the next; each requires its own approved design and plan.
 
 ## Agreed follow-on: Fixed-mode musical note entry
 
-**Status:** objective and parser direction agreed; deferred, separate task.
+**Status:** [focused design](superpowers/specs/2026-12-11-four-v2-note-entry-design.md)
+approved, including extreme-octave handling and complete quantity testing near
+float limits with nonzero Fine. The [implementation/testing plan](superpowers/plans/2026-12-11-four-v2-note-entry.md)
+is approved for native implementation on main. User evaluation and acceptance
+in Rack remain required before any separately authorized next stage.
 
 - Add an opt-in note parser in `src/text_entry.h`, used only by FourV2's
   Fixed-mode frequency quantity. Keep existing numerical parsing unchanged
