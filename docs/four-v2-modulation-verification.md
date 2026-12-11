@@ -11,7 +11,9 @@ No version bump, push or release is part of this work.
 ## Automated and installation evidence
 
 Environment: macOS ARM64; Rack SDK 2.6.6. Production baseline `90d5ac3`;
-implementation checkpoints `a2f9d3f`, `4d8c6cc`, `1321bd4`, `7510ece`.
+implementation checkpoints `a2f9d3f`, `4d8c6cc`, `1321bd4`, `7510ece`;
+review test corrections `efe9fbc`. The final package was rebuilt, installed
+into the isolated profile and cold-launched after those corrections.
 
 | Check | Status | Evidence |
 | --- | --- | --- |
@@ -22,7 +24,7 @@ implementation checkpoints `a2f9d3f`, `4d8c6cc`, `1321bd4`, `7510ece`.
 | Forced plugin rebuild | passed | `make -B -j4` |
 | Normal-profile install | failed | `make install` built the package but sandbox denied access to the normal Rack user directory; normal profile was not changed |
 | Isolated development-profile install | passed | `make install PLUGINS_DIR=<temporary-profile>/plugins`; Rack extracted the package and loaded wintoid 2.3.3 |
-| Full Rack restart and installed binary | passed | Cold launch/restart in the isolated profile, Rack 2.6.6; packaged and loaded dylib SHA-256 both `fa93f7a97c71cdc571ae81b33acf244e71392ec97ff6af1b20c19d55746253bd` |
+| Full Rack restart and installed binary | passed | Cold launch/restart in the isolated profile, Rack 2.6.6; packaged and loaded dylib SHA-256 both `08dfcf83af1bc0b6d35df944606f6ceca51963988cb8f52cb7228b897519faf3` |
 | Normal-profile post-sync whitelist | not run | Normal profile inaccessible; isolated dev mode disables Library sync and its absent wintoid whitelist entry is expected |
 | Independent design/compatibility review | passed | No production blocker; mixed-instance and malformed-scalar regression gaps corrected after review, with failing checks/mutation tests followed by a passing suite |
 | Real Rack mixed-mode autosave/reload | passed | Isolated Rack loaded an old-format Legacy instance and an explicit Additive instance, wrote both modes to autosave, then reloaded that saved state in a new process with modes retained |
