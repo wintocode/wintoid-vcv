@@ -274,7 +274,7 @@ class FourV2ModuleContractTest(unittest.TestCase):
                 self.assertIn(contract, source)
         self.assertEqual(
             5,
-            source.count("four_v2::normalize_modulated_unit_value("),
+            source.count("four_v2::modulated_unit_value("),
         )
         for connection_contract in (
             "inputs[PM_DEPTH_CV_INPUT].isConnected()",

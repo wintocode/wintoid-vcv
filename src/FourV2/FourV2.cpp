@@ -368,6 +368,7 @@ struct FourV2 : Module {
 
     void process(const ProcessArgs& args) override
     {
+        const auto modulation_mode = getModulationMode();
         if (args.sampleRate != previousSampleRate) {
             clearRuntimeState();
             previousSampleRate = args.sampleRate;
@@ -482,9 +483,9 @@ struct FourV2 : Module {
 
             const float pm_cv_voltage = four_v2::finite_or(
                 readBroadcast(inputs[PM_DEPTH_CV_INPUT], lane), 0.f);
-            ep.pmDepth = four_v2::normalize_modulated_unit_value(
+            ep.pmDepth = four_v2::modulated_unit_value(
                 pm_depth, pm_cv_voltage, pm_cv_atten,
-                inputs[PM_DEPTH_CV_INPUT].isConnected());
+                inputs[PM_DEPTH_CV_INPUT].isConnected(), modulation_mode);
 
             const float external_pm_volts = four_v2::finite_or(
                 readBroadcast(inputs[EXT_PM_INPUT], lane), 0.f);
@@ -499,9 +500,9 @@ struct FourV2 : Module {
                     inputs[output_cv_input_ids[op]], lane), 0.f);
                 const float output_atten = bipolar_param(
                     params[output_cv_atten_ids[op]].getValue());
-                ep.opOutput[op] = four_v2::normalize_modulated_unit_value(
+                ep.opOutput[op] = four_v2::modulated_unit_value(
                     output_knob, output_cv, output_atten,
-                    inputs[output_cv_input_ids[op]].isConnected());
+                    inputs[output_cv_input_ids[op]].isConnected(), modulation_mode);
 
                 const float warp_knob = four_v2::finite_or(
                     params[warp_ids[op]].getValue(), 0.f);
@@ -509,9 +510,9 @@ struct FourV2 : Module {
                     inputs[warp_cv_input_ids[op]], lane), 0.f);
                 const float warp_atten = bipolar_param(
                     params[warp_cv_atten_ids[op]].getValue());
-                ep.opWarp[op] = four_v2::normalize_modulated_unit_value(
+                ep.opWarp[op] = four_v2::modulated_unit_value(
                     warp_knob, warp_cv, warp_atten,
-                    inputs[warp_cv_input_ids[op]].isConnected());
+                    inputs[warp_cv_input_ids[op]].isConnected(), modulation_mode);
 
                 const float fold_knob = four_v2::finite_or(
                     params[fold_ids[op]].getValue(), 0.f);
@@ -519,9 +520,9 @@ struct FourV2 : Module {
                     inputs[fold_cv_input_ids[op]], lane), 0.f);
                 const float fold_atten = bipolar_param(
                     params[fold_cv_atten_ids[op]].getValue());
-                ep.opFold[op] = four_v2::normalize_modulated_unit_value(
+                ep.opFold[op] = four_v2::modulated_unit_value(
                     fold_knob, fold_cv, fold_atten,
-                    inputs[fold_cv_input_ids[op]].isConnected());
+                    inputs[fold_cv_input_ids[op]].isConnected(), modulation_mode);
 
                 const float feedback_knob = four_v2::finite_or(
                     params[feedback_ids[op]].getValue(), 0.f);
@@ -529,9 +530,9 @@ struct FourV2 : Module {
                     inputs[feedback_cv_input_ids[op]], lane), 0.f);
                 const float feedback_atten = bipolar_param(
                     params[feedback_cv_atten_ids[op]].getValue());
-                ep.opFeedback[op] = four_v2::normalize_modulated_unit_value(
+                ep.opFeedback[op] = four_v2::modulated_unit_value(
                     feedback_knob, feedback_cv, feedback_atten,
-                    inputs[feedback_cv_input_ids[op]].isConnected());
+                    inputs[feedback_cv_input_ids[op]].isConnected(), modulation_mode);
             }
 
             const float out = four_v2::engine_process(

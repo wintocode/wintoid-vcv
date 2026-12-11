@@ -150,6 +150,225 @@ static void mixed_modes_and_engine_lifecycle()
     std::puts("PASS: mixed modes, clone-style JSON, engine Initialize/Randomize/bypass");
 }
 
+// Numeric IDs are frozen independently of the production destination arrays.
+static const int knobIds[17] = {14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,2};
+static const int depthIds[17] = {38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,3};
+static const int cvIds[17] = {3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,1};
+
+static float& destination(four_v2::EngineParams& p, int d)
+{
+    if (d < 4) return p.opOutput[d];
+    if (d < 8) return p.opWarp[d-4];
+    if (d < 12) return p.opFold[d-8];
+    if (d < 16) return p.opFeedback[d-12];
+    return p.pmDepth;
+}
+
+static void tick(FourV2& m, float rate = 48000.f)
+{
+    four_v2::capturedCount = 0;
+    // Simulate cable bookkeeping; Port::setChannels() cannot connect a port.
+    m.outputs[0].channels = 1;
+    Module::ProcessArgs args{rate, 1.f / rate, 0};
+    m.process(args);
+}
+
+// Frozen pre-feature composition from 90d5ac3, intentionally independent of
+// both current helpers. Its direct numeric expectations remain in the DSP suite.
+static float legacy_reference(float base, float cv, float a, bool connected)
+{
+    base = fmaxf(0.f, fminf(1.f, std::isfinite(base) ? base : 0.f));
+    if (!connected) return base;
+    cv = std::isfinite(cv) ? cv : 0.f;
+    a = fmaxf(-1.f, fminf(1.f, std::isfinite(a) ? a : 0.f));
+    const float normalized = fmaxf(-1.f, fminf(1.f, cv / 10.f));
+    const float excursion = fabsf(a);
+    const float low = fminf(0.f, base - excursion);
+    const float high = fmaxf(1.f, base + excursion);
+    const float raw = base + normalized * a;
+    const float result = (raw - low) / (high - low);
+    return fmaxf(0.f, fminf(1.f, std::isfinite(result) ? result : base));
+}
+
+static float broadcast_reference(Input& in, int lane)
+{
+    const int n = in.getChannels();
+    if (n == 0) return 0;
+    const float v = in.getVoltage(lane < n ? lane : 0);
+    return std::isfinite(v) ? v : 0.f;
+}
+
+static void composed_parameters()
+{
+    using namespace four_v2;
+    for (auto mode : {LEGACY_MODULATION, ADDITIVE_MODULATION}) {
+        auto m = makeModule();
+        m->setModulationMode(mode);
+        m->inputs[0].channels = 16;
+        m->inputs[2].channels = 2;
+        m->inputs[2].setVoltage(-5.f, 0);
+        m->inputs[2].setVoltage(3.f, 1);
+        m->params[5].setValue(.7f);
+        for (int scenario = 0; scenario < 6; ++scenario) {
+            for (int d = 0; d < 17; ++d) {
+                const float base = .1f + .04f * d;
+                const float a = scenario == 4 ? .25f : (d % 2 ? -.75f : .75f);
+                m->params[knobIds[d]].setValue(base);
+                m->params[depthIds[d]].setValue(a);
+                auto& in = m->inputs[cvIds[d]];
+                in.channels = scenario == 1 ? 0 : 2;
+                in.setVoltage(scenario == 0 ? 0.f : (scenario == 4 ? 20.f : 5.f + d), 0);
+                in.setVoltage(-7.f - d, 1);
+                if (scenario == 5) {
+                    m->params[knobIds[d]].setValue(NAN);
+                    m->params[depthIds[d]].setValue(NAN);
+                    in.setVoltage(INFINITY, 0);
+                }
+            }
+            tick(*m);
+            CHECK(capturedCount == 16);
+            for (int lane = 0; lane < 16; ++lane) {
+                for (int d = 0; d < 17; ++d) {
+                    const float fallback = (d == 0 || d == 16) ? 1.f : 0.f;
+                    const float b = scenario == 5 ? fallback : .1f + .04f * d;
+                    const float a = scenario == 5 ? 0.f : (scenario == 4 ? .25f : (d % 2 ? -.75f : .75f));
+                    auto& in = m->inputs[cvIds[d]];
+                    const float v = broadcast_reference(in, lane);
+                    const float expected = mode == LEGACY_MODULATION
+                        ? legacy_reference(b, v, a, in.isConnected())
+                        : (float)fmax(0., fmin(1., (double)b + (in.isConnected() ? (double)v * a / 10. : 0.)));
+                    NEAR(destination(captured[lane], d), expected);
+                }
+                NEAR(capturedExternal[lane], (lane == 1 ? 3.f : -5.f) * .7f * .1f);
+            }
+        }
+    }
+    std::puts("PASS: all 17 composed controls, both modes, finite guards and signed external PM");
+}
+
+static four_v2::EngineParams reference_params(FourV2& m, int lane)
+{
+    four_v2::EngineParams p;
+    p.algorithm = (int)m.params[0].getValue() - 1;
+    p.baseFreq = 261.63f * exp2f(broadcast_reference(m.inputs[0], lane));
+    p.master = m.params[4].getValue();
+    for (int op = 0; op < 4; ++op) {
+        p.opCoarse[op] = m.params[6 + op].getValue();
+        p.opFine[op] = exp2f(m.params[10 + op].getValue() / 1200.f);
+        p.opFreqMode[op] = (int)m.params[30 + op].getValue();
+        p.opFoldType[op] = (int)m.params[34 + op].getValue();
+    }
+    for (int d = 0; d < 17; ++d) {
+        auto& in = m.inputs[cvIds[d]];
+        destination(p, d) = legacy_reference(m.params[knobIds[d]].getValue(),
+            broadcast_reference(in, lane), m.params[depthIds[d]].getValue(), in.isConnected());
+    }
+    return p;
+}
+
+static void legacy_sample_equivalence()
+{
+    Json old(json_load_file("fixtures/four_v2/legacy-module.vcvm", 0, nullptr));
+    for (float rate : {44100.f, 48000.f, 96000.f, 192000.f})
+        for (int algo = 1; algo <= 16; ++algo) {
+            auto m = makeModule();
+            m->fromJson(old.p);
+            m->params[0].setValue((float)algo);
+            m->params[5].setValue(.6f);
+            for (int op = 0; op < 4; ++op) {
+                m->params[6 + op].setValue(5.f + op);
+                m->params[10 + op].setValue((op - 1) * 17.f);
+                m->params[30 + op].setValue(op % 2);
+                m->params[34 + op].setValue(op % 3);
+            }
+            four_v2::EngineState reference[16];
+            int previous = 0;
+            for (int channels : {1,16,4,1}) {
+                m->inputs[0].channels = channels;
+                for (int l = 0; l < channels; ++l) m->inputs[0].setVoltage(l * .1f, l);
+                for (int l = std::min(previous, channels); l < std::max(previous, channels); ++l)
+                    four_v2::reset(reference[l]);
+                previous = channels;
+                for (int sample = 0; sample < 96; ++sample) {
+                    for (int d = 0; d < 17; ++d) {
+                        m->params[knobIds[d]].setValue(.1f + .04f * d);
+                        m->params[depthIds[d]].setValue(d % 2 ? -.7f : .8f);
+                        auto& in = m->inputs[cvIds[d]];
+                        in.channels = sample < 8 ? 0 : (d % 2 ? 1 : 2);
+                        const float phase = (float)sample / 96.f;
+                        const float signals[] = {0, 10.f * phase, 10.f * sinf(6.2831853f * phase),
+                            20.f * (phase < .5f ? phase : 1.f - phase),
+                            sample % 3 ? -15.f : 20.f, 8.f * sinf(sample * 2.31f)};
+                        for (int l = 0; l < 2; ++l)
+                            in.setVoltage(signals[(d + sample / 16) % 6] * (l ? -.6f : 1.f), l);
+                    }
+                    m->inputs[2].channels = 2;
+                    m->inputs[2].setVoltage(5.f * sinf(sample * .37f), 0);
+                    m->inputs[2].setVoltage(-3.f, 1);
+                    tick(*m, rate);
+                    CHECK(m->getModulationMode() == four_v2::LEGACY_MODULATION);
+                    CHECK(m->outputs[0].getChannels() == channels);
+                    for (int lane = 0; lane < channels; ++lane) {
+                        auto expected = reference_params(*m, lane);
+                        for (int d = 0; d < 17; ++d)
+                            CHECK(destination(four_v2::captured[lane], d) == destination(expected, d));
+                        const float external = broadcast_reference(m->inputs[2], lane) * .6f * .1f;
+                        const float volts = four_v2::engine_process(reference[lane], expected, 1.f / rate, external) * 5.f;
+                        CHECK(m->outputs[0].getVoltage(lane) == volts);
+                    }
+                }
+            }
+        }
+    std::puts("PASS: exact Legacy samples, 16 algorithms, four rates, 1/16/4/1 lanes and short CV broadcast");
+}
+
+static void additive_silence_and_zero_cv_audio()
+{
+    auto m = makeModule();
+    m->params[14].setValue(0);
+    m->params[38].setValue(1);
+    m->inputs[3].channels = 1;
+    for (int i = 0; i < 1024; ++i) {
+        tick(*m);
+        CHECK(m->outputs[0].getVoltage() == 0);
+    }
+    float peak = 0;
+    m->inputs[3].setVoltage(10);
+    for (int i = 0; i < 1024; ++i) {
+        tick(*m);
+        peak = fmaxf(peak, fabsf(m->outputs[0].getVoltage()));
+    }
+    CHECK(peak > 1.f);
+    m->inputs[3].setVoltage(0);
+    // Unchanged ~7.6 Hz DC-blocker release: 1 second settles below 1 uV.
+    for (int i = 0; i < 48000; ++i) tick(*m);
+    CHECK(fabsf(m->outputs[0].getVoltage()) < 1e-6f);
+    auto a = makeModule();
+    auto b = makeModule();
+    for (int d = 0; d < 17; ++d) {
+        a->params[knobIds[d]].setValue(.2f + d * .02f);
+        b->params[knobIds[d]].setValue(.2f + d * .02f);
+        a->inputs[cvIds[d]].channels = 1;
+    }
+    for (int i = 0; i < 4096; ++i) {
+        for (int d = 0; d < 17; ++d)
+            a->params[depthIds[d]].setValue(sinf(i * .03f + d));
+        tick(*a); tick(*b);
+        CHECK(a->outputs[0].getVoltage() == b->outputs[0].getVoltage());
+    }
+    // Fast finite CV remains audio-rate; no GUI-rate observation is involved.
+    for (int i = 0; i < 1024; ++i) {
+        for (int d = 0; d < 17; ++d) a->inputs[cvIds[d]].setVoltage(20.f * sinf(i * 2.3f + d));
+        tick(*a);
+        CHECK(std::isfinite(a->outputs[0].getVoltage()));
+        for (int d = 0; d < 17; ++d) {
+            const float value = destination(four_v2::captured[0], d);
+            CHECK(value >= 0.f && value <= 1.f);
+        }
+    }
+    std::puts("PASS: inactive envelope silence, active envelope sound, zero-CV depth/cable audio identity and audio-rate CV");
+}
+
 int main()
 {
     rack::Context context;
@@ -168,6 +387,9 @@ int main()
     sdk_callback_and_identity();
     persistent_modes_and_old_restore();
     mixed_modes_and_engine_lifecycle();
+    legacy_sample_equivalence();
+    composed_parameters();
+    additive_silence_and_zero_cv_audio();
     rack::plugin::plugins.clear();
     // Context destroys its engine/history. Plugin owns the registered model.
     return 0;
