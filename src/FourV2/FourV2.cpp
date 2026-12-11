@@ -7,6 +7,7 @@
 #include "layout.h"
 #include "routing.h"
 
+#include <atomic>
 #include <cmath>
 #include <string>
 
@@ -143,6 +144,43 @@ struct FourV2 : Module {
         OVER_LIGHT,
         LIGHTS_LEN
     };
+
+    static_assert(ATOMIC_INT_LOCK_FREE == 2, "Modulation mode must be lock-free");
+    std::atomic<int> modulationMode{four_v2::ADDITIVE_MODULATION};
+
+    four_v2::ModulationMode getModulationMode() const
+    {
+        return static_cast<four_v2::ModulationMode>(
+            modulationMode.load(std::memory_order_relaxed));
+    }
+
+    void setModulationMode(four_v2::ModulationMode mode)
+    {
+        modulationMode.store(mode, std::memory_order_relaxed);
+    }
+
+    json_t* dataToJson() override
+    {
+        json_t* data = json_object();
+        json_object_set_new(data, "modulationMode", json_string(
+            getModulationMode() == four_v2::ADDITIVE_MODULATION
+                ? "additive" : "legacy"));
+        return data;
+    }
+
+    void fromJson(json_t* root) override
+    {
+        // Old patches may omit data entirely, skipping dataFromJson(). Every
+        // complete restore must therefore resolve its own compatibility mode.
+        const json_t* data = json_object_get(root, "data");
+        const json_t* savedMode = json_is_object(data)
+            ? json_object_get(data, "modulationMode") : nullptr;
+        const auto mode = json_is_string(savedMode)
+            && std::string(json_string_value(savedMode), json_string_length(savedMode)) == "additive"
+            ? four_v2::ADDITIVE_MODULATION : four_v2::LEGACY_MODULATION;
+        Module::fromJson(root);
+        setModulationMode(mode);
+    }
 
     four_v2::EngineState engineStates[wintoid::polyphony::MAX_CHANNELS];
     four_v2::OverDetector overDetector;
