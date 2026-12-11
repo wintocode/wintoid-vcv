@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#include <float.h>
 
 static int tests_run = 0;
 static int tests_passed = 0;
@@ -30,6 +31,48 @@ static int tests_passed = 0;
     } } while (0)
 
 #include "../src/FourV2/dsp.h"
+
+TEST(additive_modulation_has_conventional_sensitivity_and_clipping)
+{
+    using four_v2::additive_modulated_unit_value;
+    struct Case { float base, cv, depth, expected; bool connected; };
+    const Case cases[] = {
+        {.2f, 0, 1, .2f, true}, {.2f, 0, -1, .2f, true},
+        {.2f, 10, 1, .2f, false}, {0, 5, 1, .5f, true},
+        {.8f, 5, 1, 1, true}, {.2f, 5, -1, 0, true},
+        {0, 20, .25f, .5f, true}, {1, -20, .25f, .5f, true},
+        {.2f, NAN, 1, .2f, true}, {.2f, 10, NAN, .2f, true},
+        {NAN, 0, 1, 0, true}, {.5f, 5, 1, 1, true},
+        {.5f, -5, 1, 0, true}, {.3f, 100, 0, .3f, true},
+        {2, 0, 1, 1, true}, {-1, 0, -1, 0, true},
+        {0, 5, 2, .5f, true}, {1, 5, -2, .5f, true},
+        {.2f, INFINITY, 1, .2f, true}, {.2f, -INFINITY, 1, .2f, true},
+        {INFINITY, 0, 1, 0, true}, {.2f, 10, INFINITY, .2f, true},
+        {.2f, FLT_MAX, 1, 1, true}, {.8f, -FLT_MAX, 1, 0, true},
+    };
+    for (const auto& c : cases)
+        ASSERT_NEAR(additive_modulated_unit_value(c.base, c.cv, c.depth,
+                                                 c.connected), c.expected, 1e-6f);
+    ASSERT_NEAR(four_v2::modulated_unit_value(.2f, 0, 1, true,
+        four_v2::LEGACY_MODULATION), .5f, 1e-6f);
+    ASSERT_NEAR(four_v2::modulated_unit_value(.2f, 0, 1, true,
+        four_v2::ADDITIVE_MODULATION), .2f, 1e-6f);
+}
+
+TEST(additive_modulation_bounded_sweep)
+{
+    const float bases[] = {0, .2f, .5f, .8f, 1};
+    const float cvs[] = {-20, -10, -5, 0, 5, 10, 20};
+    const float depths[] = {-1, -.25f, 0, .25f, 1};
+    for (float b : bases) for (float v : cvs) for (float a : depths)
+        for (bool connected : {false, true}) {
+            const double raw = connected ? (double)b + (double)v * a / 10. : b;
+            const float want = (float)fmax(0., fmin(1., raw));
+            const float got = four_v2::additive_modulated_unit_value(b, v, a, connected);
+            ASSERT(isfinite(got) && got >= 0 && got <= 1);
+            ASSERT_NEAR(got, want, 1e-6f);
+        }
+}
 
 TEST(modulation_normalization_is_identity_when_input_is_disconnected)
 {
@@ -371,6 +414,8 @@ TEST(flush_denormal_handles_tiny_values)
 int main()
 {
     printf("Four V2 DSP tests:\n");
+    run_additive_modulation_has_conventional_sensitivity_and_clipping();
+    run_additive_modulation_bounded_sweep();
     run_modulation_normalization_is_identity_when_input_is_disconnected();
     run_modulation_normalization_is_identity_when_attenuverter_is_zero();
     run_modulation_normalization_is_identity_when_excursion_fits_unit_range();

@@ -109,7 +109,19 @@ run: test_four_dsp test_four_engine test_four_v2_model test_four_v2_routing test
 	python3 test_panel_labels.py
 	python3 test_metamodule_graphics.py
 
+# Optional real-Rack checks; portable `run` does not require an SDK.
+RACK_DIR ?= ../Rack-SDK
+RACK_TEST_FLAGS := $(CFLAGS) -Wno-unused-parameter -I$(RACK_DIR)/include -I$(RACK_DIR)/dep/include
+
+test_four_v2_rack: test_four_v2_rack.cpp $(wildcard ../src/FourV2/*.h) ../src/FourV2/FourV2.cpp ../src/plugin.hpp ../src/finite.h ../src/polyphony.h ../src/text_entry.h ../src/ui_geometry.h
+	$(CC) $(RACK_TEST_FLAGS) -o $@ $< -L$(RACK_DIR) -lRack
+
+rack-run: test_four_v2_rack
+	DYLD_LIBRARY_PATH="$(abspath $(RACK_DIR))" LD_LIBRARY_PATH="$(abspath $(RACK_DIR))" ./test_four_v2_rack
+
+.PHONY: rack-run
+
 clean:
-	rm -f test_four_dsp test_four_engine test_four_v2_model test_four_v2_routing test_four_v2_dsp test_four_v2_engine test_vortex_dsp test_vortex_v2_dsp test_vortex_v2_runtime test_brink_dsp test_polyphony test_ui_geometry test_text_entry
+	rm -f test_four_v2_rack test_four_dsp test_four_engine test_four_v2_model test_four_v2_routing test_four_v2_dsp test_four_v2_engine test_vortex_dsp test_vortex_v2_dsp test_vortex_v2_runtime test_brink_dsp test_polyphony test_ui_geometry test_text_entry
 
 .PHONY: all run clean test_four_v2_model test_four_v2_routing test_four_v2_dsp test_four_v2_engine test_vortex_v2_dsp test_vortex_v2_runtime test_panel_geometry test_brink_panel test_four_v2_panel test_four_v2_module test_vortex_v2_panel test_vortex_v2_module test_brink_v2_panel test_brink_v2_module test_panel_output_style test_polyphony_metadata test_repository_hygiene test_panel_labels test_metamodule_graphics

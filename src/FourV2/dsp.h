@@ -39,6 +39,34 @@ inline float normalize_modulated_unit_value(
     return fmaxf(0.f, fminf(1.f, finite_or(result, base)));
 }
 
+enum ModulationMode {
+    LEGACY_MODULATION = 0,
+    ADDITIVE_MODULATION = 1
+};
+
+// Conventional CV composition: 10 V adds the full range at unity depth.
+// Only the result is clipped; finite source voltages are not pre-clamped.
+inline float additive_modulated_unit_value(
+    float base, float cvVolts, float attenuverter, bool connected)
+{
+    base = fmaxf(0.f, fminf(1.f, finite_or(base, 0.f)));
+    if (!connected)
+        return base;
+    cvVolts = finite_or(cvVolts, 0.f);
+    attenuverter = fmaxf(-1.f, fminf(1.f, finite_or(attenuverter, 0.f)));
+    const float raw = base + (cvVolts / 10.f) * attenuverter;
+    return fmaxf(0.f, fminf(1.f, finite_or(raw, base)));
+}
+
+inline float modulated_unit_value(
+    float base, float cvVolts, float attenuverter, bool connected,
+    ModulationMode mode)
+{
+    if (mode == ADDITIVE_MODULATION)
+        return additive_modulated_unit_value(base, cvVolts, attenuverter, connected);
+    return normalize_modulated_unit_value(base, cvVolts, attenuverter, connected);
+}
+
 // Denormal protection: flush subnormals to zero.
 inline void flush_denormal(float& x)
 {
