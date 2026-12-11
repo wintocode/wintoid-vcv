@@ -2,11 +2,11 @@
 
 Date: 2026-12-11
 
-Status: approved and implemented locally, pending user evaluation in Rack.
-All four technical decisions and the scope/sequencing were approved after
-written review. See the [implementation plan](../plans/2026-12-11-four-v2-modulation.md)
-and [verification record](../../four-v2-modulation-verification.md) for current
-execution status; user acceptance is still required.
+Status: approved, implemented and accepted after user evaluation in Rack
+(2026-12-11). All four technical decisions and the scope/sequencing were
+approved after written review. See the [implementation plan](../plans/2026-12-11-four-v2-modulation.md)
+and [verification record](../../four-v2-modulation-verification.md) for execution
+status, confirmed checks and remaining verification limitations.
 
 Testing clarification: keep Rack automation to a small, focused SDK-linked
 executable rather than a new test framework. Distinguish direct module/engine

@@ -72,7 +72,8 @@ its unipolar `0–1` attenuator and by `0.1` cycles per volt.
 
 The Rack-only [modulation design](superpowers/specs/2026-12-11-four-v2-modulation-design.md)
 defines persistent per-module Additive and Legacy modes, with a Rack context
-menu. It is implemented locally, pending user acceptance in Rack.
+menu. The Rack modulation changes were accepted after user evaluation on
+2026-12-11; this is not a MetaModule compatibility claim.
 The existing handoff below records the previous normalization-only contract,
 not an instruction to force all future modules into Legacy normalization.
 

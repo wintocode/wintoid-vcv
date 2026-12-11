@@ -4,8 +4,10 @@ Scope: additive modulation, unchanged Legacy behavior, per-module persistence
 and explicit undoable selection only. See the approved [design](superpowers/specs/2026-12-11-four-v2-modulation-design.md)
 and [plan](superpowers/plans/2026-12-11-four-v2-modulation.md).
 
-**Delivery status: pending user evaluation.** Passing automated tests and
-installation do not replace listening tests or acceptance of the Rack UI.
+**Delivery status: accepted after user evaluation in Rack (2026-12-11).**
+The user confirmed the guided checks below and explicitly accepted the
+modulation changes. Unreported optional checks and platform limitations remain
+unverified; acceptance does not convert those checks into passing results.
 No version bump, push or release is part of this work.
 
 ## Automated and installation evidence
@@ -51,9 +53,10 @@ SDK, package contents or compiler flags were changed for this environment fix.
 Rack logs confirm successful plugin loading, both FourV2 module restorations,
 widget creation and entry into the running window. The development acceptance
 patch is a temporary copy with one old-format Legacy instance and one explicit
-Additive instance. The actual browser/menu appearance and listening checks
-remain pending: screenshot capture and System Events access were sandbox-denied.
-Do not describe log evidence as visual browser verification.
+Additive instance. Screenshot capture and System Events access were
+sandbox-denied, so the implementation session did not visually verify the
+browser/menu or perform listening checks. Subsequent user-reported Rack checks
+are recorded below; log evidence alone is not visual browser verification.
 
 For evaluation in the normal profile, fully quit Rack, run `make install`
 from an unrestricted terminal in the repository, and relaunch. Follow the
@@ -162,16 +165,23 @@ profile for default-preset tests; do not replace an existing user default.
 
 ## Interactive result ledger
 
-| Workflow | Status |
+| Workflow | Status / evidence |
 | --- | --- |
-| Factory browser insertion and real menu checkmarks | pending user evaluation |
-| Five musical checks above, including mixed-mode quit/reopen | pending user evaluation |
-| Mode selection, no-op selection and undo/redo | pending user evaluation |
-| Initialize/Randomize, duplication with/without cables | pending user evaluation |
-| Module/selection copy/paste; delete/undo; preset/paste undo | pending user evaluation |
-| Old and explicit presets/user defaults in an isolated profile | pending user evaluation |
-| Final acceptance | pending user evaluation |
+| Output CV at 0 V while sweeping depth and disconnecting/reconnecting | passed — user confirmed steady level |
+| Bipolar slow-LFO modulation and depth inversion | passed — user confirmed expected behavior after switching the source from unipolar to bipolar |
+| Lower/upper boundary clipping | passed — user confirmed expected silence/flattening as base Output changed |
+| Audio-rate Output CV modulation | passed — user confirmed timbral change and return to the base tone at centred depth |
+| Mixed Legacy/Additive patch save, quit/relaunch and reopen | passed — user confirmed independent mode restoration |
+| Old-format fixture loading | passed — user confirmed both instances restore Legacy from `legacy-patch.vcv` |
+| Mode change, undo and redo with unchanged knobs | passed — user confirmed the guided check |
+| Inactive-envelope listening check | no separate per-check confirmation recorded; setup explained, automated silence regression passed and overall acceptance subsequently given |
+| Historical musical-patch listening comparison | not run — no pre-change user patch available; captured old-format fixtures and automated DSP comparisons provide compatibility evidence instead |
+| Factory-default browser insertion, no-op menu selection | not separately reported; no-op selection has automated coverage |
+| Initialize/Randomize, duplication with/without cables | not separately reported interactively; direct module/engine checks passed |
+| Module/selection copy/paste; delete/undo; preset/paste undo | not separately reported interactively; corresponding direct restore/history mechanics have automated coverage |
+| Old and explicit presets/user defaults in an isolated profile | not separately reported interactively; old module fixture restoration has automated coverage |
+| Final acceptance | passed — user explicitly accepted the modulation changes on 2026-12-11 |
 
-No follow-on functionality starts until these modulation changes have been
-evaluated and accepted. Note entry, performance, visualization, MetaModule
-and companions remain separate work.
+Acceptance closes this modulation workstream; it does not authorize starting
+follow-on implementation. Note entry, performance, visualization, MetaModule
+and companions remain separate work requiring their own authorization.

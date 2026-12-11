@@ -14,8 +14,10 @@
 
 Tasks 1–4 are implemented, verified and committed. Task 5's automated checks,
 independent review and isolated Rack installation/restart are complete;
-normal-profile installation was sandbox-denied. Interactive UI/listening
-checks and final user acceptance remain pending. No follow-on work has begun.
+normal-profile installation was sandbox-denied. The user completed the guided
+Rack checks and explicitly accepted the modulation changes on 2026-12-11.
+Unreported optional checks and platform limitations remain documented rather
+than marked passed. No follow-on work has begun or is authorized by acceptance.
 See [verification evidence and acceptance checklist](../../four-v2-modulation-verification.md).
 
 ## Global Constraints

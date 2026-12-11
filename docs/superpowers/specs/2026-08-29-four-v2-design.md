@@ -16,7 +16,7 @@ Initialize and Randomize preserve the selection. The 17 bounded controls
 share the mode; external PM and all other oscillator behavior remain unchanged.
 
 The original text is retained as historical design evidence. This update is
-implemented locally pending Rack user acceptance, not a release announcement.
+implemented and accepted after user evaluation in Rack, not a release announcement.
 MetaModule work and all follow-on features are separate.
 
 ## Post-release decisions (2026-09-29)
