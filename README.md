@@ -76,22 +76,27 @@ The Algorithm control is numbered 1–16, matching the topology number below.
   wavefolding, with Symmetric, Asymmetric, and Soft Clip types. **FEEDBACK**
   adds self-phase modulation for that operator.
 - Each operator keeps the Output, Warp, Fold, and Feedback knob beside its CV
-  input and bipolar attenuverter in the same four-row control block. When a CV
-  input is connected, FourV2 conservatively assumes that its unknown source can
-  span -10 V to +10 V. It statically maps the knob plus that complete theoretical
-  attenuverter excursion into 0–1, preserving the CV waveform instead of
-  flattening peaks at the parameter bounds. VCV inputs do not expose source
-  polarity, so this bipolar assumption also applies to unipolar sources. With
-  no cable, or with a centred attenuverter, the knob value is unchanged.
+  input and bipolar attenuverter in the same four-row control block.
+- **Additive modulation** is the factory default for new FourV2 modules:
+  `effective = clamp(knob + (CV / 10) × attenuverter, 0, 1)`. At full positive
+  depth, +5 V adds half the range and +10 V adds the complete range; negative
+  depth inverts the CV. Finite source voltages are not pre-clamped to ±10 V.
+  Clipping at parameter boundaries is intentional. A connected 0 V source,
+  an unpatched input, or a centred attenuverter leaves the knob value unchanged.
+  An inactive 0 V envelope with Output set to zero therefore gives zero level.
+- **Legacy modulation** preserves the original FourV2 static excursion
+  normalization unchanged. Connected CV is assumed to span -10 V to +10 V;
+  the knob plus theoretical attenuverter excursion is mapped into 0–1. Opening
+  depth can change the effective value even at 0 V (full depth gives 50%).
+  With no cable or a centred attenuverter, the bounded knob value is unchanged.
 
 #### PM, output level, and polyphony
 
 - **PM DEPTH** scales all internally generated phase modulation: routed
   operator PM, after each source operator's Output level, and self-feedback,
   which is independent of Output. It does not scale carrier audio or External
-  PM. Its CV input
-  uses the same bipolar attenuverter and static excursion normalization as the
-  operator CV rows.
+  PM. Its CV input uses the same bipolar attenuverter and selected modulation
+  mode as all 16 operator CV controls. External PM is unaffected by this mode.
 - **External PM affects every carrier** directly in phase, before waveform
   generation, Warp, and Fold. The input is bipolar, and the external phase
   contribution is `input volts × attenuator × 0.1` cycles; the attenuator scales
@@ -111,6 +116,20 @@ The Algorithm control is numbered 1–16, matching the topology number below.
   applies to PM Depth, External PM, and every operator CV row.
 
 #### Patch compatibility
+
+Right-click FourV2 and choose **Modulation mode → Additive / Legacy** to inspect
+or explicitly change its mode. Changing mode can change the sound immediately;
+it is undoable and does not reset oscillator phases or change knob positions.
+Initialize and Randomize preserve the mode; their ordinary parameter behavior
+is unchanged.
+
+Existing FourV2 patches and presets without a saved mode load as **Legacy**,
+including old user default presets applied when inserting a module. Factory-new
+modules without such a preset start in **Additive**. New saves store each
+instance's mode explicitly; a patch may contain both modes. Duplication,
+copy/paste and explicit-mode presets retain that saved mode. Missing, malformed
+or unknown mode data conservatively restores Legacy. Old patches are not
+automatically converted to Additive. Model and parameter identities are unchanged.
 
 Four remains the original V1 module with its existing model, parameters, signal
 behaviour, and patch compatibility. Existing Four patches continue to load as

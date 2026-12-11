@@ -71,10 +71,10 @@ its unipolar `0–1` attenuator and by `0.1` cycles per volt.
 ## Deferred FourV2 modulation-mode compatibility
 
 The Rack-only [modulation design](superpowers/specs/2026-12-11-four-v2-modulation-design.md)
-proposes persistent per-module Additive and Legacy modes, with a Rack context
-menu. Its written design is approved; implementation has not started.
-The existing handoff below describes current behavior, not an instruction to
-force all future modules into Legacy normalization.
+defines persistent per-module Additive and Legacy modes, with a Rack context
+menu. It is implemented locally, pending user acceptance in Rack.
+The existing handoff below records the previous normalization-only contract,
+not an instruction to force all future modules into Legacy normalization.
 
 MetaModule integration, sibling-repository investigation, compatibility probes
 and host-side mode selection are explicitly outside that project. Unresolved

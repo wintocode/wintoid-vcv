@@ -4,6 +4,21 @@ Date: 2026-08-29
 
 Status: approved in conversation; awaiting written-spec review
 
+## Modulation update (2026-12-11)
+
+The approved [modulation design](2026-12-11-four-v2-modulation-design.md)
+conditionally supersedes this document's CV normalization, parameter-only
+persistence and no-context-menu rules for the Rack module. New factory modules
+use Additive CV; old patches/presets without explicit mode data retain the
+unchanged Legacy normalization described below. Each instance now saves its
+mode in custom data; a right-click menu selects it with mode-only undo.
+Initialize and Randomize preserve the selection. The 17 bounded controls
+share the mode; external PM and all other oscillator behavior remain unchanged.
+
+The original text is retained as historical design evidence. This update is
+implemented locally pending Rack user acceptance, not a release announcement.
+MetaModule work and all follow-on features are separate.
+
 ## Post-release decisions (2026-09-29)
 
 The 2026-09-29 code review found two places where the shipped behaviour
