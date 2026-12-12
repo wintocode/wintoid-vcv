@@ -2,7 +2,8 @@
 
 Date: 2026-12-11
 
-Status: approved and implemented locally, pending user evaluation in Rack.
+Status: approved, implemented and accepted after successful user evaluation
+in Rack (2026-12-11).
 See the [implementation plan](../plans/2026-12-11-four-v2-note-entry.md) for
 verification evidence and delivery status. Additional approval-stage
 requirement: characterize near-maximum float Hz through the complete quantity

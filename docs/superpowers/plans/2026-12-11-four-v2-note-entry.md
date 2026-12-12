@@ -10,9 +10,10 @@
 
 **Spec:** [Approved note-entry design](../specs/2026-12-11-four-v2-note-entry-design.md)
 
-**Status:** implemented and verified on main, installed and cold-launched in an
-isolated Rack profile. Normal-profile installation was sandbox-denied. Rack
-user acceptance remains pending; no follow-on work is authorized.
+**Status:** implemented and verified on main, with successful user-reported
+Rack evaluation on 2026-12-11. The note-entry workstream is accepted. Normal-profile
+installation by the implementation session was sandbox-denied; isolated-profile
+installation was verified. No follow-on work is authorized.
 
 ## Global Constraints
 
@@ -93,7 +94,7 @@ quantity path has since passed the Task 1/2 regressions, including all four
 operators, both modulation modes and nonzero Fine. The internal numerical
 overflow/clamping behavior remains unchanged; no model or DSP fix was needed.
 
-## Execution evidence and remaining acceptance
+## Execution evidence and acceptance
 
 | Check | Result |
 | --- | --- |
@@ -107,7 +108,7 @@ overflow/clamping behavior remains unchanged; no model or DSP fix was needed.
 | Final scope review | passed — independent read-only review found no critical/important issue; production changes limited to the note parser and Fixed branch |
 | Normal profile install and whitelist | install blocked by sandbox at normal user directory; whitelist not checked and settings/presets not changed |
 | Isolated profile install/restart | passed — `make install PLUGINS_DIR=<temporary-profile>/plugins`, then a cold Rack 2.6.6 launch loaded wintoid 2.3.3 and the acceptance patch |
-| Interactive Rack acceptance | pending user evaluation |
+| Interactive Rack acceptance | passed — user reported that all presented checklist items work (2026-12-11) |
 | Windows | not run |
 | MetaModule/performance/visualization/companions | out of scope |
 
@@ -122,7 +123,8 @@ The packaged and loaded isolated-profile dylibs have matching SHA-256
 Rack logs confirm package extraction, plugin/model loading and the running
 window. Development mode has Library sync disabled and its absent wintoid
 whitelist entry is expected. Browser appearance and actual text-field actions
-are not inferred from those logs; they remain user checks. The standard
+were not inferred from those logs; the subsequent user checks below provide
+separate interactive evidence. The standard
 `/tmp/Rack2` library alias points to the installed Rack Resources directory;
 no linker/package/SDK source change was made.
 
@@ -142,10 +144,16 @@ cases correctly; the review classified both as minor coverage additions,
 not implementation defects. The final verification row was updated as part
 of delivery. No second framework or frequency-model refactor was introduced.
 
-Installed GUI editing, visual browser checks, listening and save-dialog
-workflows remain unverified until user evaluation. Windows is unverified;
-MetaModule and other future work are outside this delivery. There has been
-no push, version bump or release.
+The user subsequently confirmed that all five presented acceptance checks
+work: Fixed-mode reference/enharmonic/negative notes, A4/440 equivalence with
+Fine +50/-100 unchanged, C20/B123 endpoint and H4/C124 no-op behavior,
+unchanged Ratio entry, and patch save/reopen preserving frequency/Fine/mode.
+This closes note-entry acceptance. Extra case/whitespace variants and the
+C-4/+100 endpoint have automated coverage but were not separately reported
+interactively; visual browser/normal-profile whitelist checks likewise are
+not inferred from this confirmation. Windows remains unverified; MetaModule
+and other future work remain outside this delivery. No push, version bump or
+release has occurred. Performance requires separate authorization.
 
 ### Interactive acceptance checklist
 
