@@ -1,0 +1,154 @@
+diff --git a/src/FourV2/FourV2.cpp b/src/FourV2/FourV2.cpp
+index 1509a07..efd6f4a 100644
+--- a/src/FourV2/FourV2.cpp
++++ b/src/FourV2/FourV2.cpp
+@@ -474,6 +474,7 @@ struct FourV2 : Module {
+                 params[fold_type_ids[op]].getValue());
+         }
+
++        float output_atten[4], warp_atten[4], fold_atten[4], feedback_atten[4];
+         float peakVolts = 0.f;
+         for (int lane = 0; lane < channels; ++lane) {
+             four_v2::EngineParams ep = common;
+@@ -494,45 +495,40 @@ struct FourV2 : Module {
+                 external_pm_volts * external_pm_atten * 0.1f, 0.f);
+
+             for (int op = 0; op < 4; ++op) {
+-                const float output_default = op == 0 ? 1.f : 0.f;
+-                const float output_knob = four_v2::finite_or(
+-                    params[output_ids[op]].getValue(), output_default);
++                // Share this sample's control reads; CV remains independent per lane.
++                if (lane == 0) {
++                    common.opOutput[op] = four_v2::finite_or(
++                        params[output_ids[op]].getValue(), op == 0 ? 1.f : 0.f);
++                    common.opWarp[op] = four_v2::finite_or(params[warp_ids[op]].getValue(), 0.f);
++                    common.opFold[op] = four_v2::finite_or(params[fold_ids[op]].getValue(), 0.f);
++                    common.opFeedback[op] = four_v2::finite_or(params[feedback_ids[op]].getValue(), 0.f);
++                    output_atten[op] = bipolar_param(params[output_cv_atten_ids[op]].getValue());
++                    warp_atten[op] = bipolar_param(params[warp_cv_atten_ids[op]].getValue());
++                    fold_atten[op] = bipolar_param(params[fold_cv_atten_ids[op]].getValue());
++                    feedback_atten[op] = bipolar_param(params[feedback_cv_atten_ids[op]].getValue());
++                }
+                 const float output_cv = four_v2::finite_or(readBroadcast(
+                     inputs[output_cv_input_ids[op]], lane), 0.f);
+-                const float output_atten = bipolar_param(
+-                    params[output_cv_atten_ids[op]].getValue());
+                 ep.opOutput[op] = four_v2::modulated_unit_value(
+-                    output_knob, output_cv, output_atten,
++                    common.opOutput[op], output_cv, output_atten[op],
+                     inputs[output_cv_input_ids[op]].isConnected(), modulation_mode);
+
+-                const float warp_knob = four_v2::finite_or(
+-                    params[warp_ids[op]].getValue(), 0.f);
+                 const float warp_cv = four_v2::finite_or(readBroadcast(
+                     inputs[warp_cv_input_ids[op]], lane), 0.f);
+-                const float warp_atten = bipolar_param(
+-                    params[warp_cv_atten_ids[op]].getValue());
+                 ep.opWarp[op] = four_v2::modulated_unit_value(
+-                    warp_knob, warp_cv, warp_atten,
++                    common.opWarp[op], warp_cv, warp_atten[op],
+                     inputs[warp_cv_input_ids[op]].isConnected(), modulation_mode);
+
+-                const float fold_knob = four_v2::finite_or(
+-                    params[fold_ids[op]].getValue(), 0.f);
+                 const float fold_cv = four_v2::finite_or(readBroadcast(
+                     inputs[fold_cv_input_ids[op]], lane), 0.f);
+-                const float fold_atten = bipolar_param(
+-                    params[fold_cv_atten_ids[op]].getValue());
+                 ep.opFold[op] = four_v2::modulated_unit_value(
+-                    fold_knob, fold_cv, fold_atten,
++                    common.opFold[op], fold_cv, fold_atten[op],
+                     inputs[fold_cv_input_ids[op]].isConnected(), modulation_mode);
+
+-                const float feedback_knob = four_v2::finite_or(
+-                    params[feedback_ids[op]].getValue(), 0.f);
+                 const float feedback_cv = four_v2::finite_or(readBroadcast(
+                     inputs[feedback_cv_input_ids[op]], lane), 0.f);
+-                const float feedback_atten = bipolar_param(
+-                    params[feedback_cv_atten_ids[op]].getValue());
+                 ep.opFeedback[op] = four_v2::modulated_unit_value(
+-                    feedback_knob, feedback_cv, feedback_atten,
++                    common.opFeedback[op], feedback_cv, feedback_atten[op],
+                     inputs[feedback_cv_input_ids[op]].isConnected(), modulation_mode);
+             }
+
+diff --git a/tests/test_four_v2_rack.cpp b/tests/test_four_v2_rack.cpp
+index d2075c3..d285504 100644
+--- a/tests/test_four_v2_rack.cpp
++++ b/tests/test_four_v2_rack.cpp
+@@ -3,6 +3,7 @@
+ #include <cstdio>
+ #include <cstdlib>
+ #include <memory>
++#include <functional>
+ #include <limits>
+ #include "../src/FourV2/engine.h"
+
+@@ -10,12 +11,14 @@ namespace four_v2 {
+ static EngineParams captured[16];
+ static float capturedExternal[16];
+ static int capturedCount = 0;
++static std::function<void()> afterFirstLane;
+ inline float capture_engine_process(EngineState& state, const EngineParams& p,
+                                     float dt, float external = 0.f)
+ {
+     if (capturedCount < 16) {
+         captured[capturedCount] = p;
+         capturedExternal[capturedCount++] = external;
++        if (capturedCount == 1 && afterFirstLane) afterFirstLane();
+     }
+     return engine_process(state, p, dt, external);
+ }
+@@ -215,6 +218,44 @@ static float broadcast_reference(Input& in, int lane)
+     return std::isfinite(v) ? v : 0.f;
+ }
+
++// Deterministically change all operator controls after lane zero, without
++// introducing concurrent writes or depending on UI thread scheduling.
++static void shared_operator_controls()
++{
++    using namespace four_v2;
++    for (auto mode : {LEGACY_MODULATION, ADDITIVE_MODULATION}) {
++        auto m = makeModule();
++        m->setModulationMode(mode);
++        m->inputs[0].channels = 16;
++        for (int d = 0; d < 16; ++d) {
++            m->params[knobIds[d]].setValue(.375f);
++            m->params[depthIds[d]].setValue(.25f);
++            auto& in = m->inputs[cvIds[d]];
++            in.channels = 16;
++            for (int lane = 0; lane < 16; ++lane)
++                in.setVoltage(float(lane - 8), lane);
++        }
++        afterFirstLane = [&m]() {
++            for (int d = 0; d < 16; ++d) {
++                m->params[knobIds[d]].setValue(.625f);
++                m->params[depthIds[d]].setValue(-.25f);
++            }
++        };
++        for (int frame = 0; frame < 2; ++frame) {
++            tick(*m);
++            afterFirstLane = nullptr;
++            CHECK(capturedCount == 16);
++            for (int lane = 0; lane < 16; ++lane) {
++                const float expected = modulated_unit_value(frame ? .625f : .375f,
++                    float(lane - 8), frame ? -.25f : .25f, true, mode);
++                for (int d = 0; d < 16; ++d)
++                    CHECK(destination(captured[lane], d) == expected);
++            }
++        }
++    }
++    std::puts("PASS: operator controls shared per sample, updated next sample, independent lane CV");
++}
++
+ static void composed_parameters()
+ {
+     using namespace four_v2;
+@@ -595,6 +636,7 @@ int main()
+     sdk_callback_and_identity();
+     persistent_modes_and_old_restore();
+     legacy_sample_equivalence();
++    shared_operator_controls();
+     composed_parameters();
+     additive_silence_and_zero_cv_audio();
+     mode_only_history();
