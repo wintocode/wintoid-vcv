@@ -347,10 +347,9 @@ inline float wave_warp_blep(float phase, float warp, float phaseIncrement)
     if (warp <= 0.0f)
         return oscillator_sine(phase);
 
-    float sine = oscillator_sine(phase);
-
     if (warp <= 1.0f / 3.0f)
     {
+        float sine = oscillator_sine(phase);
         float t = warp * 3.0f;
         float tri = waveform_triangle(phase);
         return sine + t * (tri - sine);
