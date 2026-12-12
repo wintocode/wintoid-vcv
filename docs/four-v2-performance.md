@@ -19,7 +19,7 @@ Both usable for timing; no loader failures. One module batch reached 339.570 ns/
 
 ## External confirmation (1695b1c)
 
-The same build outside the sandbox (Xcode 27.2, 27B52) produced median 278.600 ns/frame and digest `7e014e54` in all nine batches. `sample` resolved `batch(int)` and `four_v2::engine_process` with source lines. Time Profiler saved a trace despite a nonzero recording status. Both TOC and time-profile exports below succeeded inside the sandbox (exit 0); 9,999 rows, with both workload symbols resolved. Check saved traces before interpreting record status. External capture and local analysis are usable. Rack attachment remains independent and unverified.
+The same build outside the sandbox (Xcode 27.2, 27B52) produced median 278.600 ns/frame and digest `7e014e54` in all nine batches. `sample` resolved `batch(int)` and `four_v2::engine_process` with source lines. Time Profiler saved a trace despite a nonzero recording status. Both TOC and time-profile exports below succeeded inside the sandbox (exit 0); 9,999 rows, with both workload symbols resolved. Check saved traces before interpreting record status. External capture and local analysis are usable. At `4b6de28`, external `sample` (5 s) and Time Profiler (10 s, exit 0) both resolved `FourV2::process` and `four_v2::engine_process` in Rack 2 Pro. The exported table contains 1,042 process-wide rows, not a module CPU reading. Rack attachment and attribution are usable externally. The module meter and representative patch measurements remain for Rack validation.
 
 ## Manual feasibility check
 
