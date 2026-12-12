@@ -39,6 +39,24 @@ IDs 17/18 run eight seconds at 48 kHz with 0.97 feedback. Operator 1 (carrier) o
 
 The separate engine `--pm` probe compares the prepared PM helper directly, before addition to phase can hide a zero sign change. Test all 16 algorithms, four level values including the smallest positive subnormal, four signal values, both previous-signal signs, feedback +0/−0/0.0000001, and four target operators, in that order. A zero peak or RMS does not excuse different bits. [Supplemental fingerprints](four-v2-evidence/feedback/sonic.json) identify the driver, inputs, audio plus state and PM results independently of the original 54 cases. Focused runs check only their own records.
 
+## Adversarial checks for DSP changes
+
+Keep the [long differential renders and arithmetic checks](four-v2-evidence/routing/adversarial/README.md) alongside the fast suite. Run them for changes to routing, feedback, history or generated arithmetic. They compare every audio sample, operator phase and raw waveform, DC state and direct PM result. They also check the actual packaged module outputs. The fixed seeds, [driver](four-v2-evidence/routing/adversarial/challenge.cpp), [clamp probe](four-v2-evidence/routing/adversarial/clamp.cpp) and [fingerprints](four-v2-evidence/routing/adversarial/checks.json) are retained independently of the 54 frozen cases.
+
+The archived commands reproduce the **historical trial**, not today's source. To check a new **committed** revision on this Mac, follow [Reproduction](four-v2-evidence/routing/adversarial/README.md#reproduction) with these two substitutions:
+
+1. In the export loop, after `rev=$base`, insert `if test "$tree" = candidate; then rev=$(git -C "$root" rev-parse --verify 'HEAD^{commit}'); echo "candidate: $rev"; fi`. Record that ID. Local edits are **not** included in this export; use `sonic.py both` above for the working tree.
+2. Omit `git -C candidate apply ...routing-clamp.patch`. Keep the original pin, common driver, Warp-only control tree and deliberately broken `negative` build unchanged. Require actual differences in the negative control and byte-for-byte agreement in every matched comparison. A control that stops distinguishing the builds needs investigation, not a weaker comparator.
+
+## Fresh verification on each target
+
+**Do not transfer a macOS pass to Windows or MetaModule.** Before accepting a new target or a change to the compiler, floating-point settings or runtime, rebuild **both** the immutable original and the candidate with the same target production toolchain and flags. Run the frozen, transition and adversarial comparisons on that target with matched inputs. Record the target, compiler, flags, SDK/runtime, floating-point environment (including contraction and subnormal handling), source IDs and results. The original itself [changed bits under different compiler settings](four-v2-evidence/routing/adversarial/README.md#arithmetic-audit).
+
+- **Windows:** verify the engine, Rack module in both modes and actual packaged DLL. The current Unix build and loader commands are not a Windows runner.
+- **MetaModule:** verify the target-built engine and its real host integration on hardware. A desktop build, emulator or cross-compilation alone does not establish target equivalence.
+
+Adapt the build, transport and loader as needed, not the reference or the exact-bit criterion. Compare raw float32 bits including signed zero, from startup, with no tolerance. Investigate historical drift separately from a local pair mismatch. If a required check cannot run or differs, the target remains unverified.
+
 ## Interpreting results
 
 `docs/four-v2-evidence/sonic.json` stores the original-only hashes and build context. Rebuild both sides with a matched compiler, libraries, flags and platform. A historical mismatch after local bitwise success writes `drift.json` and exits nonzero. Compare the original on both toolchains and verify input and driver hashes before assigning cause. Never automatically regenerate the committed record.

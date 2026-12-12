@@ -1,14 +1,33 @@
 # FourV2 performance investigation
 
-**Limited follow-up: [routing and history trial](four-v2-routing.md) ready for review.** Starting from Warp alone, gathering only possible feed-forward sources and removing a duplicate history clamp saved 11.92% on 16-voice active serial sine PM without feedback and 11.20% with all four feedback controls active. Heavy Additive and Legacy saved 9.88% and 9.81% on top of Warp in the packaged benchmark. Keep the per-pass snapshot: removing it changed audio bits. The [candidate patch](four-v2-evidence/routing/routing-clamp.patch) is isolated from production, which remains Warp-only pending review.
+**Retained:** [conditional Warp sine evaluation](four-v2-warp-results.md) (`e252ef0`) and [feed-forward routing with one redundant history clamp removed](four-v2-routing.md) (`7ffcf22`). The per-pass history snapshot stays: removing it changed audio bits. The [sonic suite and adversarial checks](four-v2-sonic.md) remain pinned to `e92e8540b2064f695b296af97073672923ac5394`. Require [fresh bitwise verification on each target](four-v2-sonic.md#fresh-verification-on-each-target), including Windows and MetaModule.
 
-The separate [exact-zero feedback bypass](four-v2-feedback.md) was rejected: every continuously active feedback control workload regressed. The [sine PM benchmark grid](four-v2-feedback.md#permanent-sine-pm-workloads) extends the [independent review](four-v2-evidence/independent-review/review.md); the [transition checks](four-v2-sonic.md#supplemental-feedback-checks) remain in the sonic suite. Persistent caching is out of scope.
+[Shared parameter reads](four-v2-control-reads.md) and the [exact-zero feedback bypass](four-v2-feedback.md) were rejected. The [sine PM benchmarks](four-v2-feedback.md#permanent-sine-pm-workloads) extend the [independent review](four-v2-evidence/independent-review/review.md). Listening and phase-increment caching remain deferred.
 
-**Original investigation closed.** Retain the [Warp sine change](four-v2-warp-results.md) (`e252ef0`) and the permanent [sonic regression suite](four-v2-sonic.md) and benchmarks. [Shared parameter reads](four-v2-control-reads.md) were rejected. Listening evaluation is deferred.
+## Simultaneous Rack engine comparison
 
-## Final simultaneous Rack comparison
+**Cumulative CPU time saved versus the immutable original**, including both retained changes. Both actual packaged plugins ran in the same Rack 2.6.6 SDK engine at 48 kHz, one thread, on an Apple M5 Pro. These are per-module meter readings before display rounding, not the percentage-point drop in whole-patch CPU. The engine ran headless: the isolated Rack Pro application loaded both builds but stayed at frame zero. No desktop readings were taken from that session.
 
-Rack Pro 2.6.6 on macOS arm64. The original, sine-only and experimental shared-read builds ran side by side, with identical controls, pitch and CV sources within each row. Separate plugin manifest names allowed all three unmodified binaries to load. The installed files were checked by SHA-256. An eight-second sample mapped execution addresses in both `FourV2::process` and `four_v2::engine_process` to each distinct loaded image UUID. Sampling was separate from the meter observations.
+| Workload | Mono | 4 voices | 8 voices | 16 voices |
+|---|---:|---:|---:|---:|
+| Default sine (P1) | 11.6% | 11.2% | 12.1% | 11.6% |
+| Serial sine PM, no feedback (S0) | 11.0% | 11.6% | 11.5% | 11.4% |
+| Serial sine PM, operator 4 feedback (S1) | 10.6% | 11.4% | 11.1% | 11.3% |
+| Serial sine PM, feedback on all four (S4) | 11.8% | 11.5% | 10.7% | 11.2% |
+| Three sine modulators into one carrier (SF) | 34.3% | 39.1% | 38.6% | 37.4% |
+| Four parallel sine carriers (SP) | 46.4% | 52.2% | 51.5% | 51.8% |
+| Heavy Additive (P3) | 16.2% | 14.6% | 13.2% | 14.7% |
+| Heavy Legacy (P3L) | 16.2% | 15.9% | 14.5% | 16.3% |
+
+The retained build used less CPU in **96/96 paired windows**. At 16 voices the serial patch went from 26.34% to 23.35% on the module meter, compared with 32.88% to 15.86% for parallel carriers. These are different sessions; compare within each pair. Parallel savings are not typical of a serial stack. Mono was more sensitive to module order: serial PM without feedback saved 8.3–13.8% across windows, versus 11.1–11.5% at 16 voices.
+
+[Raw readings, per-window results and reproduction](four-v2-evidence/rack/README.md). Each pair shares controls and sources. For each of three 15-update windows, compute `100 × (1 − retained mean / original mean)`, then weight both module orders equally. This compares both builds directly, not by adding earlier gains. The separate [packaged timings](four-v2-routing.md#packaged-results) isolate the incremental gain over Warp.
+
+## Earlier desktop investigation
+
+### Final simultaneous Rack comparison
+
+**Historical: Warp and shared-read study only.** Rack Pro 2.6.6 on macOS arm64. The original, sine-only and experimental shared-read builds ran side by side, with identical controls, pitch and CV sources within each row. Separate plugin manifest names allowed all three unmodified binaries to load. The installed files were checked by SHA-256. An eight-second sample mapped execution addresses in both `FourV2::process` and `four_v2::engine_process` to each distinct loaded image UUID. Sampling was separate from the meter observations.
 
 Per-module CPU meter snapshots, in percent. Columns are measured readings, not estimates from standalone timings. The two default observations are shown separately.
 
@@ -43,7 +62,7 @@ Review each proposal separately. For any approved change compare the same unmodi
 
 ## Rack validation
 
-**Original baseline only.** For the final comparison see [simultaneous Rack results](#final-simultaneous-rack-comparison).
+**Original baseline only.** See the [cumulative Rack engine comparison](#simultaneous-rack-engine-comparison) or [earlier desktop Warp results](#final-simultaneous-rack-comparison).
 
 Rack Pro 2.6.6 macOS arm64, 48 kHz, one engine thread. Six simultaneous FourV2 instances in the normal profile; readings are per-module meters to 0.1 percentage point. Three settled snapshots separated by 153 and 22 seconds, **not** continuous 15-second averages. The observed spread is not a confidence interval.
 

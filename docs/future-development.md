@@ -52,12 +52,13 @@ not authorize the performance investigation or any other follow-on work.
 
 ## Closed: FourV2 performance investigation and optimisation
 
-**Status:** closed after [controlled timings and simultaneous Rack checks](four-v2-performance.md#final-simultaneous-rack-comparison).
-Retain [conditional sine evaluation](four-v2-warp-results.md) and the permanent
-[sonic regression suite](four-v2-sonic.md) and benchmarks. Listening remains
-deferred. [Sharing operator reads](four-v2-control-reads.md) was rejected:
-small polyphonic gains did not justify mono regressions, and the simpler
-implementation changed Legacy audio. No further optimisation is planned.
+**Status:** [conditional sine evaluation](four-v2-warp-results.md) and the
+[feed-forward routing and history change](four-v2-routing.md) are retained.
+See the [cumulative Rack engine comparison](four-v2-performance.md#simultaneous-rack-engine-comparison).
+Keep the [sonic and adversarial checks](four-v2-sonic.md) and benchmarks.
+[Sharing operator reads](four-v2-control-reads.md) and the [zero-feedback
+bypass](four-v2-feedback.md) were rejected. Listening and phase-increment
+caching remain deferred. No further optimisation is planned.
 The original scope below records constraints and hypotheses, not open tasks.
 
 ### Original objective and investigation candidates
