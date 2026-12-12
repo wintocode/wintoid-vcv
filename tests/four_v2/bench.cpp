@@ -93,7 +93,7 @@ int main(int argc, char** argv) {
 // A bounded cycle of audio-rate CV. Captures are ephemeral, same-build only.
 struct Work {
     int patch, voices, rate, period;
-    bool legacy;
+    bool legacy, sweep;
     float fixedWarp;
 #ifdef FOUR_MODULE
     std::vector<float> cv;
@@ -115,6 +115,13 @@ struct Work {
         }
         m.params[M::PM_DEPTH_PARAM].setValue(.65f);
         if (patch==2) return;
+        if (sweep) {
+            for (int i=0; i<4; ++i) {
+                m.params[M::OP1_WARP_CV_ATTEN_PARAM+i].setValue(1.f);
+                m.inputs[M::OP1_WARP_CV_INPUT+i].channels = voices;
+            }
+            return;
+        }
         m.params[M::EXT_PM_ATTEN_PARAM].setValue(.4f);
         m.params[M::PM_DEPTH_CV_ATTEN_PARAM].setValue(.5f);
         for (int i=0;i<16;++i) m.params[M::OP1_OUTPUT_CV_ATTEN_PARAM+i].setValue(i%2 ? -.6f : .6f);
@@ -129,7 +136,7 @@ struct Work {
             for (int f=0; f<period; ++f)
                 for (int i=1; i<19; ++i)
                     for (int v=0; v<voices; ++v)
-                        cv.push_back(3.f*std::sin(6.28318530718f*((1+i%3)*float(f)/period+.037f*i+.061f*v)));
+                        cv.push_back((sweep ? 5.f : 3.f)*std::sin(6.28318530718f*((1+i%3)*float(f)/period+.037f*i+.061f*v)));
         }
 #else
         stream.resize(period*voices);
@@ -189,8 +196,13 @@ static int workload(int argc, char** argv) {
     w.legacy = id=="P3L";
     w.patch = id=="P1" ? 1 : id=="P2" ? 2 : id=="P3" || w.legacy ? 3 : 0;
     w.fixedWarp = -1.f;
-    const float warps[] = {0.f, .25f, .5f, .9f};
-    if (id.size()==2 && id[0]=='W' && id[1]>='0' && id[1]<='3') {
+    const float warps[] = {0.f, .25f, .5f, .9f, 1.f/3.f, 2.f/3.f, 1.f};
+    if (id=="WA") {
+        w.patch = 3;
+        w.sweep = true;
+        w.fixedWarp = .5f;
+    }
+    if (id.size()==2 && id[0]=='W' && id[1]>='0' && id[1]<='6') {
         w.patch = 2;
         w.fixedWarp = warps[id[1]-'0'];
     }

@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include <float.h>
+#include <string.h>
 
 static int tests_run = 0;
 static int tests_passed = 0;
@@ -367,6 +368,34 @@ TEST(polyblep_saw_reduces_the_reset_jump)
     ASSERT(fabsf(corrected) < fabsf(raw));
 }
 
+TEST(wave_warp_blep_preserves_bitwise_boundary_interpolation)
+{
+    using namespace four_v2;
+    const float dt = 0.017f;
+    const float a = 1.f / 3.f, b = 2.f / 3.f;
+    // The exact endpoints belong to the preceding segment. Do not simplify
+    // x + 1 * (y - x) to y: the rounded results can differ.
+    const float warps[] = {0.f, nextafterf(0.f, 1.f), nextafterf(a, 0.f), a,
+                           nextafterf(a, 1.f), nextafterf(b, 0.f), b,
+                           nextafterf(b, 1.f), nextafterf(1.f, 0.f), 1.f};
+    for (int i = 0; i < 257; ++i) {
+        const float phase = i / 257.f;
+        const float sine = oscillator_sine(phase);
+        const float tri = waveform_triangle(phase);
+        const float saw = waveform_saw_blep(phase, dt);
+        const float pulse = waveform_pulse_blep(phase, dt);
+        for (int j = 0; j < 10; ++j) {
+            const float w = warps[j];
+            const float expected = j == 0 ? sine :
+                j <= 3 ? sine + (w * 3.f) * (tri - sine) :
+                j <= 6 ? tri + ((w - a) * 3.f) * (saw - tri) :
+                         saw + ((w - b) * 3.f) * (pulse - saw);
+            const float actual = wave_warp_blep(phase, w, dt);
+            ASSERT(memcmp(&expected, &actual, sizeof(float)) == 0);
+        }
+    }
+}
+
 TEST(wave_warp_blep_keeps_landmarks_and_corrects_edges)
 {
     const float dt = 440.0f / 48000.0f;
@@ -446,6 +475,7 @@ int main()
     run_downsample_2x_averages_the_two_samples();
     run_polyblep_corrects_both_cycle_edges();
     run_polyblep_saw_reduces_the_reset_jump();
+    run_wave_warp_blep_preserves_bitwise_boundary_interpolation();
     run_wave_warp_blep_keeps_landmarks_and_corrects_edges();
     run_dc_blocker_removes_dc_and_passes_ac();
     run_flush_denormal_handles_tiny_values();
