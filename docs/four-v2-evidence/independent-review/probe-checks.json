@@ -1,0 +1,106 @@
+[
+  {
+    "key": "probe-parallel-dry",
+    "case": "P1",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "fc52537eca359278da28008cffd74468af205adaeb06d171472d515de6cbd5c4",
+    "audio": "206a5aaf9a0042bab9d60680ea3c7db0b387cb3231fbfc8d0408f6818d2a3067"
+  },
+  {
+    "key": "probe-parallel-mixed",
+    "case": "P1",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "dc25556ace2ede1b67925a0950afce16d27198b86961fa1c3cadbd4dc748ccac",
+    "audio": "b17533d0986e4764018212ba38da932a31f034aa255516eb6b1f7dbca2a757e5"
+  },
+  {
+    "key": "probe-parallel-sym",
+    "case": "P1",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "eaec16b76b935b582304744284dc6ceefda4a9011304802866a096a081fa379d",
+    "audio": "e44f0f6fc3f747ba8b9af51cacfaff762e4886c9491e498c8c6adf8a9e999701"
+  },
+  {
+    "key": "probe-parallel-asym",
+    "case": "P1",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "707da98f54aa25a3625a8a788bc6e100de7376a6f6e7cb58610832ddd80e3c06",
+    "audio": "e329f2b77d7720c298cc3144e7ee4d717d8dd235fd17761b82a8fb8d5cc6ba03"
+  },
+  {
+    "key": "probe-parallel-soft",
+    "case": "P1",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "54dc01ce597aab6e591bdc904d395818f7fd739444a48fe7150c132523854775",
+    "audio": "73042e5665674a2b2a6807ff3cf7be12550a2e448da9f75e8afed752bd6b90e7"
+  },
+  {
+    "key": "probe-last-dry",
+    "case": "P1",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "b82e14b3fa55c12b7352c4f64fe092362625e62ba4c75901a6b9e5c4e1b3b6b9",
+    "audio": "9425a7839625554d2dc24c8e0b18f0d8474c2bbe32c7a3977d400812f626b1eb"
+  },
+  {
+    "key": "probe-last-sym",
+    "case": "P1",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "7c7d1a5947c6987b703896242ff36eea12aca8d60470f07a6a9d8b6499c6baa0",
+    "audio": "6084ab0eee9f99edf53f2d64ed22b7f9e62432760f5ad381dc772fcdc5066cd2"
+  },
+  {
+    "key": "probe-last-asym",
+    "case": "P1",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "a95b95d0289438edeb7be17c10f3cb7cf49d0f36a09fd44befeb90808280c615",
+    "audio": "d3b8d09a1a190d88c43103bf93164dc68a54042ab855d1d8d7094d63270b9fd7"
+  },
+  {
+    "key": "probe-last-soft",
+    "case": "P1",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "6bab8f0adc1c6992e12769fbf6d7525a22f4f1d6f3b52b12ac2e9a0416ed0608",
+    "audio": "4ebb24481573f9c7e6a1d47f5c1e9c22b7602a8fe3f106fa02273e785118ec7b"
+  },
+  {
+    "key": "probe-normal-dry",
+    "case": "P1",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "a2a5f55f8798fc1fde1dc4928a0fcfd5019f373b3daab71aaa5a088bdcc50e85",
+    "audio": "1e7798b64ac41faeabece99c3353b7e9560259bbaa1dcf22401ca93b39dbd069"
+  },
+  {
+    "key": "probe-normal-mixed",
+    "case": "P1",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "132c6e5b1e9c5d30d28c532d54c7c22cd4eeeb415698822284d755fc72067e25",
+    "audio": "178051392b9cc88229efce38b561a89666ce69da831ca087c13871c6d0ff289d"
+  },
+  {
+    "key": "probe-freq-ratio",
+    "case": "P3",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "45dd9c439033df7756d74fe9569be7b960d84aafad1a2acf06d2c6ffbabfac60",
+    "audio": "ac69cc8a874e0de12befa0366aa9ee83eb7cc6442663cfc0658435497fa84807"
+  },
+  {
+    "key": "probe-freq-fixed",
+    "case": "P3",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "5010e942ab209982d1786b627959957871a4785cb0e8e2cb12d0883b8cc30cad",
+    "audio": "ac69cc8a874e0de12befa0366aa9ee83eb7cc6442663cfc0658435497fa84807"
+  }
+]

@@ -1,0 +1,236 @@
+[
+  {
+    "key": "default-P1-1",
+    "case": "P1",
+    "voices": 1,
+    "frames": 1048576,
+    "settings": null,
+    "inputs": "c9d3b0998b595785ec925ab30a339472732bc15fb086c715920631a1bbd9977c",
+    "audio": "77506e093da73e4b5da0962f9ad2e4a2ad564e4697b7be3da05e3ae87c34b6c6"
+  },
+  {
+    "key": "default-P1-16",
+    "case": "P1",
+    "voices": 16,
+    "frames": 65536,
+    "settings": null,
+    "inputs": "318f19d304cf114afca3f4a29430c403442024d5139ea21f67ff35240cedb77f",
+    "audio": "521fea5b02049e7b8503fd1cd72ca298b90e2f642b327c0447e7f36d5deae9c2"
+  },
+  {
+    "key": "stack-P1-1",
+    "case": "P1",
+    "voices": 1,
+    "frames": 1048576,
+    "settings": "stack",
+    "inputs": "e08806e898d430a36db888f0d57dfcc4b48e488ff2447e37b58d76d388c3383b",
+    "audio": "3cc4fcf279c31dd2d221e7a576fb82cf9013187468584eae86241ba2dc0403be"
+  },
+  {
+    "key": "stack-P1-16",
+    "case": "P1",
+    "voices": 16,
+    "frames": 65536,
+    "settings": "stack",
+    "inputs": "1186c3333ffda14108bc5cf8a4a11f9c6f1bbb205b3ccff4ea5b582e71bdcd9a",
+    "audio": "e2c54aab21463c7f347d2e3a0e6c130da0d0e0725ea670354611d8c656119325"
+  },
+  {
+    "key": "feedback-P1-1",
+    "case": "P1",
+    "voices": 1,
+    "frames": 1048576,
+    "settings": "feedback",
+    "inputs": "9d82ade7d6e4cb7ff24d73ff8ba30042b0f76691d68bc00ac094210def38a5d1",
+    "audio": "750a0069a6da9a39e29406f8539317d0f3cf7d7242f770aca69cf9fa0079712f"
+  },
+  {
+    "key": "feedback-P1-16",
+    "case": "P1",
+    "voices": 16,
+    "frames": 65536,
+    "settings": "feedback",
+    "inputs": "5e00d19a9a4e7ee55272a3f40f58a831c7a0fd925db2b478e04e2e8798b0424c",
+    "audio": "822550956e4a16de9b1fa998733a57655106302ba8df8cec67f9faa52de5bc06"
+  },
+  {
+    "key": "parallel-P1-1",
+    "case": "P1",
+    "voices": 1,
+    "frames": 1048576,
+    "settings": "parallel",
+    "inputs": "9c8a4d131d09012bc3c4cdbf444e097b6d0b45c023aa05911f79caf84b3034d7",
+    "audio": "b739cf6fd0eeb089c11cfe05d5cdf7bb951a31fef856e59118388dd2fc3c8580"
+  },
+  {
+    "key": "parallel-P1-16",
+    "case": "P1",
+    "voices": 16,
+    "frames": 65536,
+    "settings": "parallel",
+    "inputs": "fc52537eca359278da28008cffd74468af205adaeb06d171472d515de6cbd5c4",
+    "audio": "206a5aaf9a0042bab9d60680ea3c7db0b387cb3231fbfc8d0408f6818d2a3067"
+  },
+  {
+    "key": "fan-P1-1",
+    "case": "P1",
+    "voices": 1,
+    "frames": 1048576,
+    "settings": "fan",
+    "inputs": "01709c4152bac86824c558296c05fdf1aa3e88217649e86ae9d678a236483d39",
+    "audio": "556dfbf3aa6fb04d77313d437772251ee86a3e2a7fec3c18b6165c3722ebfe14"
+  },
+  {
+    "key": "fan-P1-16",
+    "case": "P1",
+    "voices": 16,
+    "frames": 65536,
+    "settings": "fan",
+    "inputs": "09acfe923696cf8b531618f5e5c7547137d5133fe8a773a2e9bc074132ef5741",
+    "audio": "6272c0712b2565f32a061131057300bff4ad2e38abb636d200989028132550fe"
+  },
+  {
+    "key": "mixed-P1-1",
+    "case": "P1",
+    "voices": 1,
+    "frames": 1048576,
+    "settings": "mixed",
+    "inputs": "233cae5ae2fa68212b3fed30ed7e07353ee0095b8e3654f1e456edf6c97c26ef",
+    "audio": "d7d05ef2401f22c7e6145b8bd175dc3c8426e923344752d49d23f082e6602a18"
+  },
+  {
+    "key": "mixed-P1-16",
+    "case": "P1",
+    "voices": 16,
+    "frames": 65536,
+    "settings": "mixed",
+    "inputs": "a2a5f55f8798fc1fde1dc4928a0fcfd5019f373b3daab71aaa5a088bdcc50e85",
+    "audio": "1e7798b64ac41faeabece99c3353b7e9560259bbaa1dcf22401ca93b39dbd069"
+  },
+  {
+    "key": "folded-W0-1",
+    "case": "W0",
+    "voices": 1,
+    "frames": 1048576,
+    "settings": null,
+    "inputs": "a0938ce037449a42e83ddf2b30fff4ef69d6950c09d6c5a9d7661683194952b1",
+    "audio": "fa0b872e9237c19905e9ee2ebbaa89c08e5f262547f14a7710eb7db51678b51a"
+  },
+  {
+    "key": "folded-W0-16",
+    "case": "W0",
+    "voices": 16,
+    "frames": 65536,
+    "settings": null,
+    "inputs": "132c6e5b1e9c5d30d28c532d54c7c22cd4eeeb415698822284d755fc72067e25",
+    "audio": "178051392b9cc88229efce38b561a89666ce69da831ca087c13871c6d0ff289d"
+  },
+  {
+    "key": "dynamic-P3-1",
+    "case": "P3",
+    "voices": 1,
+    "frames": 1048576,
+    "settings": "dynamic",
+    "inputs": "1ea0ae14b47fefb43dd95755c1fd8f56adfd45b5d557318244926b0717b3bcfe",
+    "audio": "964ba6856a8dddadbc1d4c8595977ffe38577b142e873aad62268a16ce9fef5c"
+  },
+  {
+    "key": "dynamic-P3-16",
+    "case": "P3",
+    "voices": 16,
+    "frames": 65536,
+    "settings": "dynamic",
+    "inputs": "e9c5794389e7012e279bdfdb73df6a62454558d2595fec826afec9ccf1f5a4e9",
+    "audio": "7e90158424197c92c05b8af4c89e92a8abf61cf9d5f0df7a12e6a3ac4bf83eed"
+  },
+  {
+    "key": "dynamic-P3L-1",
+    "case": "P3L",
+    "voices": 1,
+    "frames": 1048576,
+    "settings": "dynamic",
+    "inputs": "869c5d90c1dd31e46044a2c30a9f1492fdd3ff5e5a5065db45feac1351157710",
+    "audio": "f4eafd4c217eb6046bc97668416ee8ced418eb1cba1a6e841545b55efe221682"
+  },
+  {
+    "key": "dynamic-P3L-16",
+    "case": "P3L",
+    "voices": 16,
+    "frames": 65536,
+    "settings": "dynamic",
+    "inputs": "f0da1e7238ef089630863c58041d9bbdee1a62db50d42149bcd24bf355c1a507",
+    "audio": "630766fd386ac61b75f2908600edc77daa47bd6e7583e8df9145dc6f7cb86612"
+  },
+  {
+    "key": "idle-P3-1",
+    "case": "P3",
+    "voices": 1,
+    "frames": 1048576,
+    "settings": "idle",
+    "inputs": "65b997f52552fb36a6abd9d59ff85e9b8fc71cb2cdf3a5ea246dad4254d25446",
+    "audio": "3cc4fcf279c31dd2d221e7a576fb82cf9013187468584eae86241ba2dc0403be"
+  },
+  {
+    "key": "idle-P3-16",
+    "case": "P3",
+    "voices": 16,
+    "frames": 65536,
+    "settings": "idle",
+    "inputs": "b3d5b46e6092025ce45630a27d5a4d5b88346c52b4556e8db138cae760d42b0b",
+    "audio": "e2c54aab21463c7f347d2e3a0e6c130da0d0e0725ea670354611d8c656119325"
+  },
+  {
+    "key": "jacks-P3-1",
+    "case": "P3",
+    "voices": 1,
+    "frames": 1048576,
+    "settings": "jacks",
+    "inputs": "65b997f52552fb36a6abd9d59ff85e9b8fc71cb2cdf3a5ea246dad4254d25446",
+    "audio": "3cc4fcf279c31dd2d221e7a576fb82cf9013187468584eae86241ba2dc0403be"
+  },
+  {
+    "key": "jacks-P3-16",
+    "case": "P3",
+    "voices": 16,
+    "frames": 65536,
+    "settings": "jacks",
+    "inputs": "b3d5b46e6092025ce45630a27d5a4d5b88346c52b4556e8db138cae760d42b0b",
+    "audio": "e2c54aab21463c7f347d2e3a0e6c130da0d0e0725ea670354611d8c656119325"
+  },
+  {
+    "key": "idle-P3L-1",
+    "case": "P3L",
+    "voices": 1,
+    "frames": 1048576,
+    "settings": "idle",
+    "inputs": "65b997f52552fb36a6abd9d59ff85e9b8fc71cb2cdf3a5ea246dad4254d25446",
+    "audio": "3cc4fcf279c31dd2d221e7a576fb82cf9013187468584eae86241ba2dc0403be"
+  },
+  {
+    "key": "idle-P3L-16",
+    "case": "P3L",
+    "voices": 16,
+    "frames": 65536,
+    "settings": "idle",
+    "inputs": "b3d5b46e6092025ce45630a27d5a4d5b88346c52b4556e8db138cae760d42b0b",
+    "audio": "e2c54aab21463c7f347d2e3a0e6c130da0d0e0725ea670354611d8c656119325"
+  },
+  {
+    "key": "jacks-P3L-1",
+    "case": "P3L",
+    "voices": 1,
+    "frames": 1048576,
+    "settings": "jacks",
+    "inputs": "65b997f52552fb36a6abd9d59ff85e9b8fc71cb2cdf3a5ea246dad4254d25446",
+    "audio": "3cc4fcf279c31dd2d221e7a576fb82cf9013187468584eae86241ba2dc0403be"
+  },
+  {
+    "key": "jacks-P3L-16",
+    "case": "P3L",
+    "voices": 16,
+    "frames": 65536,
+    "settings": "jacks",
+    "inputs": "b3d5b46e6092025ce45630a27d5a4d5b88346c52b4556e8db138cae760d42b0b",
+    "audio": "e2c54aab21463c7f347d2e3a0e6c130da0d0e0725ea670354611d8c656119325"
+  }
+]

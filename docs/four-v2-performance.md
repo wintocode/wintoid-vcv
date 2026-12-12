@@ -1,6 +1,8 @@
 # FourV2 performance investigation
 
-**Closed.** Retain the [Warp sine change](four-v2-warp-results.md) (`e252ef0`) and the permanent [sonic regression suite](four-v2-sonic.md) and benchmarks. [Shared parameter reads](four-v2-control-reads.md) were rejected. Listening evaluation is deferred. No further performance work is planned.
+**Limited follow-up.** The [independent review and workload evidence](four-v2-evidence/independent-review/review.md) cover active four-operator sine PM as well as the original workloads. The follow-up is limited to exact-zero feedback bypass, then feed-forward routing and previous-output simplification, with a separate decision after each. Persistent caching is out of scope.
+
+**Original investigation closed.** Retain the [Warp sine change](four-v2-warp-results.md) (`e252ef0`) and the permanent [sonic regression suite](four-v2-sonic.md) and benchmarks. [Shared parameter reads](four-v2-control-reads.md) were rejected. Listening evaluation is deferred.
 
 ## Final simultaneous Rack comparison
 
