@@ -1,5 +1,34 @@
 # FourV2 performance investigation
 
+## Findings for review
+
+FourV2 scales nearly linearly with active voices. In the heavy 16-voice case the engine replay takes 5.48 µs of the module benchmark's 6.36 µs per frame. The priority is **work inside the oscillator**, not choosing a different modulation mode. No production edits or experimental optimisations were made. See the [independent sonic checks](four-v2-sonic.md), [original fingerprints](four-v2-evidence/sonic.json) and [timings](four-v2-evidence/baseline.csv). Windows remains unverified.
+
+### Ranked opportunities, not authorised changes
+
+1. **Avoid unused sine evaluation above the first Warp region.** Strong evidence of redundant work in this build (P3 profiles, compiled call order, W0–W3 below), uncertain savings. Applies in mono and polyphony only to operator passes above 1/3; no expected benefit at default Warp. Preserve the exact boundary and existing arithmetic, including the sine–triangle endpoint. Low code complexity, portable, low maintenance. Compiler motion may negate savings or change rounding; feedback makes even small differences consequential. First verify emitted code and bitwise output, then time the affected and unaffected regions separately. Do not approximate sine or infer savings equal to its sampled share.
+2. **Test sharing operator knob and attenuation reads within a host sample.** Moderate confidence in repeated source work, lower confidence in payoff. `FourV2::process` already prepares tuning and Coarse/Fine outside the lane loop, but reads four controls and four attenuators per operator inside it. P1/P3 16-voice module–engine gaps are 0.99/0.88 µs per frame for *all* additional work, not expected savings. Module self shares are 8%/11% in those profiles. Little expected mono benefit. First confirm repeated loads in the relevant compiled paths. Moderate complexity and maintenance; portable. Check Rack parameter update semantics before sharing; retain per-sample updates, connection state and per-lane audio-rate processing. Avoid persistent cache invalidation.
+3. **Defer cross-sample caching and disconnected-input fast paths.** Low confidence of material gains. P1 versus P3 changes synthesis too; isolate unpatched, connected zero depth, constant and dynamic CV before reconsidering. Legacy normalization and broadcast make shortcuts risky. `expf`/`exp2f` samples do not justify state tracking for pitch, Fine, frequency mode or sample-rate changes. Higher testing and maintenance burden. Do not suspend operators or change oversampling.
+
+Review each proposal separately. For any approved change compare the same unmodified Git pin, both renderer layers, sanitizer tests and listening, then alternate original/candidate timings with identical inputs. Reject unexplained bit changes and unrepeatable gains. No recommendation to implement visualisation follows from this baseline.
+
+## Rack validation
+
+Rack Pro 2.6.6 macOS arm64, 48 kHz, one engine thread. Six simultaneous FourV2 instances in the normal profile; readings are per-module meters to 0.1 percentage point. Three settled snapshots separated by 153 and 22 seconds, **not** continuous 15-second averages. The observed spread is not a confidence interval.
+
+| Case | Voices | Reading 1 | Reading 2 | Reading 3 | Observed range |
+|---|---:|---:|---:|---:|---:|
+| Default | 1 | 1.5% | 1.5% | 1.4% | 1.4–1.5% |
+| Heavy Additive | 1 | 1.8% | 1.8% | 1.8% | 1.8% |
+| Heavy Legacy | 1 | 1.8% | 1.9% | 1.8% | 1.8–1.9% |
+| Default | 16 | 21.8% | 22.3% | 21.6% | 21.6–22.3% |
+| Heavy Additive | 16 | 28.3% | 28.8% | 28.2% | 28.2–28.8% |
+| Heavy Legacy | 16 | 28.4% | 29.1% | 28.3% | 28.3–29.1% |
+
+Reproduction: default, heavy Additive and heavy Legacy columns; mono and 16-lane rows. Use the P1/P3 controls below. Leave mono pitch unpatched. Feed two Fundamental 8vert banks (unpatched, gains 0.004 × lane index 0–15) through Merge to the lower row pitch inputs and lower VCO pitch. Per row fan one default Fundamental VCO sine output to all 17 destinations and external PM on both heavy modules. No Audio module or output cables; device/buffer not applicable to this patch. Merge indicated 16 channels. Stock sources and cable scheduling are outside the FourV2 readings. Shared sine CV differs from the independent phase-offset benchmark streams, and host metering differs from batch timing. The trends agree; the meter cannot separate mode cost from the synthesis changes or establish a reliable mode advantage.
+
+Normal profile inaccessible from the sandbox. `make` and `make install PLUGINS_DIR=<isolated profile>/plugins` succeeded. After restoring the missing SDK library alias and cold launching with `--dev`, log and autosave confirmed wintoid 2.3.3 and six instances. Packaged and isolated loaded plugin SHA-256 `4c610e686b9f6a55f221c4fbc2f9d2dc217acdf3dd7fec47b40bcd77ff8af8e0`. Isolated display/login prevented meter collection there. The normal session loaded the same patch, but its binary hash, post-sync whitelist and browser visibility were not independently verified. This is a representative meter check, not browser verification or proof of identical binaries.
+
 ## Initial 48 kHz baseline
 
 [Raw records](four-v2-evidence/baseline.csv), code `0526616`, Apple M5 Pro on AC power, OS/compiler/SDK and flags as below. Background scheduling uncontrolled. From the repository root set `RACK_DIR` and `FOUR_BUILD_FLAGS` as in the manual check, then run `python3 -B tests/four_v2/measure.py initial --out "$(mktemp -d)"`. The standalone engine replays effective parameters generated by a separate untimed capture build. Each module/engine pair matched in volts for the full longer calibrated batch, including startup. No capture wrapper in the timed module. This test is independent of the sonic suite.
