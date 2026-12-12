@@ -55,8 +55,16 @@ def compare(a: bytes, b: bytes, frames: int, voices: int, rate=48000) -> dict:
 
 
 def cases(layer):
-    for voices in (1, 4):
-        yield 0, 48000, voices
+    for n in range(1, 19):
+        rate = (44100, 48000, 96000)[(n-1)%3] if n<=16 else 48000
+        voices = (1,4,8,16)[(n-1)%4] if n<=16 else 1
+        yield n, rate, voices
+        if layer == 'module':
+            yield -n, rate, voices
+
+
+def drift(current, historical):
+    return [key for key, row in current.items() if historical.get(key) != row]
 
 
 def run_layer(layer, original, out, manifest):
@@ -70,14 +78,24 @@ def run_layer(layer, original, out, manifest):
     manifest['commands'][layer] = commands[0]
     link = ['otool', '-L'] if sys.platform == 'darwin' else ['ldd']
     manifest['libraries'][layer] = subprocess.check_output(link+[str(bins[0])], text=True)
+    env = os.environ.copy()
+    if layer == 'module':
+        sdk = Path(os.environ.get('RACK_DIR',build.ROOT/'Rack-SDK')).resolve()
+        env['DYLD_LIBRARY_PATH' if sys.platform=='darwin' else 'LD_LIBRARY_PATH'] = str(sdk)
+        manifest['rack_sdk'] = str(sdk)
+        manifest['rack_library_sha256'] = hashlib.sha256((sdk/('libRack.dylib' if sys.platform=='darwin' else 'libRack.so')).read_bytes()).hexdigest()
     for case, rate, voices in cases(layer):
         key = f'{layer}-{case}-{rate}-{voices}'
         paths = [out/(key+'-'+name+'.f32') for name in ('original','repeat','candidate')]
         meta = [subprocess.check_output([str(binary), str(case), str(rate), str(voices), str(path)],
-                                        text=True).split() for binary, path in zip([bins[0]]+bins, paths)]
+                                        env=env,text=True).split() for binary, path in zip([bins[0]]+bins, paths)]
         if meta[0] != meta[1] or meta[0] != meta[2] or int(meta[0][1]) != voices:
             raise RuntimeError(f'{key}: input or shape mismatch {meta}')
         frames = int(meta[0][0])
+        history = abs(case)>16
+        if frames != rate*(8 if history else 2) or meta[0][3:] != ['7', '1' if history else '15',
+                '131071' if layer=='module' and not history else '0']:
+            raise RuntimeError(f'{key}: incomplete schedule {meta[0]}')
         raw = paths[0].read_bytes()
         for path in paths[1:]:
             result = compare(raw, path.read_bytes(), frames, voices, rate)
@@ -88,7 +106,11 @@ def run_layer(layer, original, out, manifest):
             raise RuntimeError(key+': constant lane')
         if len({bytes(samples[i::voices]) for i in range(voices)}) != voices:
             raise RuntimeError(key+': duplicate lanes')
+        if history and not any(samples[2*rate:]):
+            raise RuntimeError(key+': no signal after re-entry')
         manifest['cases'][key] = dict(frames=frames, voices=voices, rate=rate,
+            algorithm=1 if history else abs(case), mode=('Legacy' if case<0 else 'Additive') if layer=='module' else None,
+            coverage=meta[0][3:],
             inputs=meta[0][2], sha256=hashlib.sha256(raw).hexdigest())
         for path in paths:
             path.unlink()
@@ -97,7 +119,7 @@ def run_layer(layer, original, out, manifest):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('layer', choices=['engine'])
+    parser.add_argument('layer', choices=['engine','module','both'])
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     if sys.byteorder != 'little':
@@ -113,9 +135,18 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         original = build.extract(PIN, Path(tmp))
-        run_layer(args.layer, original, args.out/args.layer, manifest)
+        for layer in (['engine','module'] if args.layer=='both' else [args.layer]):
+            run_layer(layer, original, args.out/layer, manifest)
+    historical = build.ROOT/'docs/four-v2-evidence/sonic.json'
+    if historical.exists():
+        old = json.loads(historical.read_text())
+        changed = drift(manifest['cases'], old['cases'])
+        if changed or old['original'] != PIN or old['workload'] != manifest['workload']:
+            print('Historical reference drift; local pair matched. Check environment and workload:', changed, file=sys.stderr)
+            (args.out/'drift.json').write_text(json.dumps(manifest,indent=2))
+            return 1
     (args.out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

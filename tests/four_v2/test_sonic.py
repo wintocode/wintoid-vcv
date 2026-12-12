@@ -6,6 +6,20 @@ from sonic import compare
 
 
 class Sonic(unittest.TestCase):
+    def test_coverage(self):
+        from sonic import cases
+        for layer in ('engine','module'):
+            rows = list(cases(layer))
+            self.assertEqual({abs(i) for i, _, _ in rows if abs(i)<=16}, set(range(1,17)))
+            self.assertEqual({r for _, r, _ in rows}, {44100,48000,96000})
+            self.assertEqual({v for _, _, v in rows}, {1,4,8,16})
+            if layer == 'module':
+                self.assertEqual({i for i, _, _ in rows}, set(range(-18,19))-{0})
+
+    def test_history(self):
+        from sonic import drift
+        self.assertEqual(drift({'x': {'sha256':'a'}}, {'x': {'sha256':'b'}}), ['x'])
+
     def test_missing_pin(self):
         from build import extract
         with TemporaryDirectory() as tmp, self.assertRaises(RuntimeError):

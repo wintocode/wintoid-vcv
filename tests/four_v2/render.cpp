@@ -15,5 +15,6 @@ int main(int argc, char** argv) {
         if (std::fwrite(samples, sizeof(float), c.voices, out) != size_t(c.voices)) return 1;
     }
     if (std::fclose(out)) return 1;
-    std::printf("%d %d %016llx\n", c.frames, c.voices, (unsigned long long)d.inputs.hash);
+    std::printf("%d %d %016llx %u %u %u\n", c.frames, c.voices,
+                (unsigned long long)d.inputs.hash, d.folds, d.stages, d.destinations);
 }
