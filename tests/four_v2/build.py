@@ -35,7 +35,7 @@ def check_deps(root: Path, deps: list, sdk=None) -> None:
 
 
 def build(source: Path, root: Path, layer: str, output: Path) -> Path:
-    if layer not in ('engine', 'module'):
+    if layer not in ('engine', 'module', 'capture'):
         raise ValueError(layer)
     output = output.resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -45,7 +45,9 @@ def build(source: Path, root: Path, layer: str, output: Path) -> Path:
            '-I'+str(root.resolve()/'src')]
     cmd += shlex.split(os.environ.get('FOUR_BUILD_FLAGS', ''))
     sdk = None
-    if layer == 'module':
+    if layer == 'capture':
+        cmd.append('-DFOUR_CAPTURE')
+    if layer != 'engine':
         sdk = Path(os.environ.get('RACK_DIR', ROOT/'Rack-SDK')).resolve()
         if not (sdk/'include/rack.hpp').is_file():
             raise RuntimeError('Missing Rack SDK: '+str(sdk))

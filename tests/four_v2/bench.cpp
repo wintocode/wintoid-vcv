@@ -4,11 +4,28 @@
 #include <cstring>
 #include <cstdint>
 #include <memory>
+#include <vector>
+#include <cmath>
+#include <string>
+#include "FourV2/engine.h"
+
+struct ReplayInput { four_v2::EngineParams p; float external; };
+#ifdef FOUR_CAPTURE
+namespace four_v2 {
+static ReplayInput* next;
+inline float capture_engine_process(EngineState& s, const EngineParams& p, float dt, float ext) {
+    *next++ = {p, ext};
+    return engine_process(s, p, dt, ext);
+}
+}
+#define engine_process capture_engine_process
+#endif
 #ifdef FOUR_MODULE
 #include "FourV2/FourV2.cpp"
 Plugin* pluginInstance = nullptr;
-#else
-#include "FourV2/engine.h"
+#endif
+#ifdef FOUR_CAPTURE
+#undef engine_process
 #endif
 
 using Clock = std::chrono::steady_clock;
@@ -47,7 +64,10 @@ static Result batch(int frames) {
     return {ns, digest};
 }
 
+static int workload(int argc, char** argv);
+
 int main(int argc, char** argv) {
+    if (argc>1 && !std::strcmp(argv[1], "--case")) return workload(argc, argv);
     if (argc == 3 && !std::strcmp(argv[1], "--hold")) {
         auto stop = Clock::now() + std::chrono::seconds(std::atoi(argv[2]));
         uint32_t sum = 0;
@@ -68,4 +88,138 @@ int main(int argc, char** argv) {
         first = r.digest;
         std::printf("%lld %.3f %08x\n", r.ns, double(r.ns)/frames, r.digest);
     }
+}
+
+// A bounded cycle of audio-rate CV. Captures are ephemeral, same-build only.
+struct Work {
+    int patch, voices, rate, period;
+    bool legacy;
+#ifdef FOUR_MODULE
+    std::vector<float> cv;
+    void prepare(FourV2& m) const {
+        using M = FourV2;
+        m.setModulationMode(legacy ? four_v2::LEGACY_MODULATION : four_v2::ADDITIVE_MODULATION);
+        m.outputs[0].channels = 1;
+        m.inputs[0].channels = voices;
+        for (int v=0; v<voices; ++v) m.inputs[0].setVoltage(.04f*v,v);
+        if (patch==1) return;
+        for (int op=0; op<4; ++op) {
+            m.params[M::OP1_FREQ_MODE_PARAM+op].setValue(op%2);
+            m.params[M::OP1_COARSE_PARAM+op].setValue(5+op);
+            m.params[M::OP1_OUTPUT_PARAM+op].setValue(.6f);
+            m.params[M::OP1_WARP_PARAM+op].setValue(.22f+.2f*op);
+            m.params[M::OP1_FOLD_PARAM+op].setValue(.4f);
+            m.params[M::OP1_FOLD_TYPE_PARAM+op].setValue(op%3);
+            m.params[M::OP1_FEEDBACK_PARAM+op].setValue(.35f);
+        }
+        m.params[M::PM_DEPTH_PARAM].setValue(.65f);
+        if (patch==2) return;
+        m.params[M::EXT_PM_ATTEN_PARAM].setValue(.4f);
+        m.params[M::PM_DEPTH_CV_ATTEN_PARAM].setValue(.5f);
+        for (int i=0;i<16;++i) m.params[M::OP1_OUTPUT_CV_ATTEN_PARAM+i].setValue(i%2 ? -.6f : .6f);
+        for (int i=1;i<19;++i) m.inputs[i].channels = voices;
+    }
+#else
+    std::vector<ReplayInput> stream;
+#endif
+    void init() {
+#ifdef FOUR_MODULE
+        if (patch==3) {
+            for (int f=0; f<period; ++f)
+                for (int i=1; i<19; ++i)
+                    for (int v=0; v<voices; ++v)
+                        cv.push_back(3.f*std::sin(6.28318530718f*((1+i%3)*float(f)/period+.037f*i+.061f*v)));
+        }
+#else
+        stream.resize(period*voices);
+        FILE* fp = std::fopen("inputs.bin", "rb");
+        if (!fp || std::fread(stream.data(),sizeof(ReplayInput),stream.size(),fp)!=stream.size() ||
+            std::fgetc(fp)!=EOF) std::exit(3);
+        std::fclose(fp);
+#endif
+    }
+    template<bool control> Result run(int frames, float* render=nullptr) const {
+#ifdef FOUR_MODULE
+        std::unique_ptr<FourV2> module(static_cast<FourV2*>(modelFourV2->createModule()));
+        auto& m = *module;
+        prepare(m);
+        FourV2::ProcessArgs args = {};
+        args.sampleRate = rate; args.sampleTime = 1.f/rate;
+#else
+        four_v2::EngineState states[16];
+#endif
+        uint32_t digest = 0;
+        int pos = 0;
+        auto start = Clock::now();
+        for (int f=0; f<frames; ++f) {
+#ifdef FOUR_MODULE
+            if (patch==3) {
+                const float* src = cv.data()+pos*18*voices;
+                for (int i=1;i<19;++i)
+                    for (int v=0;v<voices;++v) m.inputs[i].setVoltage(*src++,v);
+            }
+            args.frame = f;
+            if (!control) m.process(args);
+#endif
+            for (int v=0;v<voices;++v) {
+#ifdef FOUR_MODULE
+                float y = control ? m.inputs[patch==3 ? 1+(f%18) : 0].getVoltage(v) : m.outputs[0].getVoltage(v);
+#else
+                const auto& in = stream[pos*voices+v];
+                float y = control ? in.p.opWarp[f%4]+in.external :
+                    5.f*four_v2::engine_process(states[v],in.p,1.f/rate,in.external);
+#endif
+                if (render) *render++ = y;
+                uint32_t bits;
+                std::memcpy(&bits,&y,4);
+                digest = (digest^bits)*16777619u;
+            }
+            if (++pos==period) pos=0;
+        }
+        long long ns = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-start).count();
+        return {ns,digest};
+    }
+};
+
+static int workload(int argc, char** argv) {
+    if (argc<8 || std::string(argv[3])!="--voices" || std::string(argv[5])!="--rate") return 2;
+    Work w{};
+    std::string id(argv[2]), action(argv[7]);
+    w.legacy = id=="P3L";
+    w.patch = id=="P1" ? 1 : id=="P2" ? 2 : id=="P3" || w.legacy ? 3 : 0;
+    w.voices = std::atoi(argv[4]); w.rate = std::atoi(argv[6]);
+    if (!w.patch || w.voices<1 || w.voices>16 || w.rate<=0) return 2;
+    w.period = w.patch==3 ? 256 : 1;
+    w.init();
+#ifdef FOUR_CAPTURE
+    if (action!="--capture") return 2;
+    std::vector<ReplayInput> captured(w.period*w.voices);
+    four_v2::next = captured.data();
+    w.run<false>(w.period);
+    if (four_v2::next!=captured.data()+captured.size()) return 3;
+    FILE* fp = std::fopen("inputs.bin","wb");
+    if (!fp || std::fwrite(captured.data(),sizeof(ReplayInput),captured.size(),fp)!=captured.size()) return 3;
+    return std::fclose(fp);
+#else
+    if (action=="--render") {
+        int n = argc==9 ? std::atoi(argv[8]) : 4096;
+        if (n<=0 || n>(1<<24)) return 2;
+        std::vector<float> audio(n*w.voices);
+        w.run<false>(n,audio.data());
+        return std::fwrite(audio.data(),4,audio.size(),stdout)==audio.size() ? 0 : 3;
+    }
+    if (action=="--hold" && argc==9) {
+        auto stop = Clock::now()+std::chrono::seconds(std::atoi(argv[8]));
+        uint32_t digest = 0;
+        while (Clock::now()<stop) digest += w.run<false>(65536).digest;
+        std::printf("%08x\n",digest);
+        return 0;
+    }
+    if (action!="--time" || argc!=9) return 2;
+    int frames = std::atoi(argv[8]);
+    if (frames<1) return 2;
+    Result r = w.run<false>(frames), control = w.run<true>(frames);
+    std::printf("%lld %08x %lld %08x\n",r.ns,r.digest,control.ns,control.digest);
+    return 0;
+#endif
 }
