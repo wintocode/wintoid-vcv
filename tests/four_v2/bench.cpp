@@ -90,9 +90,23 @@ int main(int argc, char** argv) {
     }
 }
 
+// Display algorithm; bit 0 of the mask is operator 1. SX starts at zero
+// and lets the bipolar CV move each effective amount into and out of zero.
+struct SinePatch {
+    const char* id;
+    int algorithm, feedbackMask;
+    bool cv;
+};
+static const SinePatch sinePatches[] = {
+    {"S0",1,0,false}, {"S1",1,8,false}, {"SC",1,1,false}, {"S2",1,10,false},
+    {"S4",1,15,false}, {"SM",1,15,false}, {"SP",7,0,false}, {"SF",10,0,false},
+    {"SA",1,15,true}, {"SL",1,15,true}, {"SX",1,0,true}
+};
+
 // A bounded cycle of audio-rate CV. Captures are ephemeral, same-build only.
 struct Work {
     int patch, voices, rate, period;
+    const SinePatch* sine;
     bool legacy, sweep;
     float fixedWarp;
 #ifdef FOUR_MODULE
@@ -104,14 +118,19 @@ struct Work {
         m.inputs[0].channels = voices;
         for (int v=0; v<voices; ++v) m.inputs[0].setVoltage(.04f*v,v);
         if (patch==1) return;
+        if (sine) m.params[M::ALGORITHM_PARAM].setValue(sine->algorithm);
+        const bool mixed = !sine || !std::strcmp(sine->id, "SM");
         for (int op=0; op<4; ++op) {
-            m.params[M::OP1_FREQ_MODE_PARAM+op].setValue(op%2);
+            m.params[M::OP1_FREQ_MODE_PARAM+op].setValue(mixed ? op%2 : 0);
             m.params[M::OP1_COARSE_PARAM+op].setValue(5+op);
             m.params[M::OP1_OUTPUT_PARAM+op].setValue(.6f);
-            m.params[M::OP1_WARP_PARAM+op].setValue(fixedWarp>=0.f ? fixedWarp : .22f+.2f*op);
-            m.params[M::OP1_FOLD_PARAM+op].setValue(.4f);
+            if (!sine) {
+                m.params[M::OP1_WARP_PARAM+op].setValue(fixedWarp>=0.f ? fixedWarp : .22f+.2f*op);
+                m.params[M::OP1_FOLD_PARAM+op].setValue(.4f);
+            }
             m.params[M::OP1_FOLD_TYPE_PARAM+op].setValue(op%3);
-            m.params[M::OP1_FEEDBACK_PARAM+op].setValue(.35f);
+            if (!sine || (sine->feedbackMask & (1<<op)))
+                m.params[M::OP1_FEEDBACK_PARAM+op].setValue(.35f);
         }
         m.params[M::PM_DEPTH_PARAM].setValue(.65f);
         if (patch==2) return;
@@ -124,8 +143,13 @@ struct Work {
         }
         m.params[M::EXT_PM_ATTEN_PARAM].setValue(.4f);
         m.params[M::PM_DEPTH_CV_ATTEN_PARAM].setValue(.5f);
-        for (int i=0;i<16;++i) m.params[M::OP1_OUTPUT_CV_ATTEN_PARAM+i].setValue(i%2 ? -.6f : .6f);
-        for (int i=1;i<19;++i) m.inputs[i].channels = voices;
+        m.inputs[M::PM_DEPTH_CV_INPUT].channels = voices;
+        m.inputs[M::EXT_PM_INPUT].channels = voices;
+        for (int i=0;i<16;++i) {
+            if (sine && i>=4 && i<12) continue; // Warp and Fold stay disconnected.
+            m.params[M::OP1_OUTPUT_CV_ATTEN_PARAM+i].setValue(i%2 ? -.6f : .6f);
+            m.inputs[M::OP1_OUTPUT_CV_INPUT+i].channels = voices;
+        }
     }
 #else
     std::vector<ReplayInput> stream;
@@ -193,8 +217,15 @@ static int workload(int argc, char** argv) {
     if (argc<8 || std::string(argv[3])!="--voices" || std::string(argv[5])!="--rate") return 2;
     Work w{};
     std::string id(argv[2]), action(argv[7]);
-    w.legacy = id=="P3L";
-    w.patch = id=="P1" ? 1 : id=="P2" ? 2 : id=="P3" || w.legacy ? 3 : 0;
+    w.legacy = id=="P3L" || id=="SL";
+    w.patch = id=="P1" ? 1 : id=="P2" ? 2 : id=="P3" || id=="P3L" ? 3 : 0;
+    for (const auto& patch : sinePatches) {
+        if (id==patch.id) {
+            w.sine = &patch;
+            w.patch = patch.cv ? 3 : 2;
+            break;
+        }
+    }
     w.fixedWarp = -1.f;
     const float warps[] = {0.f, .25f, .5f, .9f, 1.f/3.f, 2.f/3.f, 1.f};
     if (id=="WA") {

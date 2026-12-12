@@ -1,3 +1,4 @@
+import json
 import struct
 import unittest
 from pathlib import Path
@@ -19,6 +20,21 @@ class Sonic(unittest.TestCase):
     def test_history(self):
         from sonic import drift
         self.assertEqual(drift({'x': {'sha256':'a'}}, {'x': {'sha256':'b'}}), ['x'])
+
+    def test_supplemental_history(self):
+        from sonic import reference_drift
+        with TemporaryDirectory() as tmp:
+            evidence = Path(tmp)
+            (evidence/'feedback').mkdir()
+            stored = dict(original='pin', transition_driver='source', pm_edges='bits',
+                          transitions={'engine': 'state', 'module-Additive': 'audio'})
+            (evidence/'feedback/sonic.json').write_text(json.dumps(stored))
+            engine = dict(stored, transitions={'engine': 'state'})
+            self.assertEqual(reference_drift(engine, evidence), [])
+            for key in ('original', 'transition_driver', 'pm_edges'):
+                self.assertEqual(reference_drift(dict(engine, **{key: 'changed'}), evidence), [key])
+            module = dict(original='pin', transition_driver='source', transitions={'module-Additive': 'changed'})
+            self.assertEqual(reference_drift(module, evidence), ['module-Additive'])
 
     def test_missing_pin(self):
         from build import extract

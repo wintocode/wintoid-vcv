@@ -67,15 +67,67 @@ def drift(current, historical):
     return [key for key, row in current.items() if historical.get(key) != row]
 
 
-def run_layer(layer, original, out, manifest):
-    bins = [build.build(build.HERE/'render.cpp', root, layer, out/name)
+def reference_drift(manifest, evidence):
+    changed = []
+    for name, group, keys in [
+            ('sonic.json', 'cases', ('original', 'workload')),
+            ('feedback/sonic.json', 'transitions', ('original', 'transition_driver', 'pm_edges'))]:
+        path = evidence/name
+        if path.exists():
+            old = json.loads(path.read_text())
+            changed.extend(drift(manifest[group], old[group]))
+            # Focused module runs have no direct engine PM probe.
+            changed.extend(key for key in keys if key in manifest and manifest[key]!=old[key])
+    return changed
+
+
+def build_pair(source, layer, original, out, manifest):
+    bins = [build.build(build.HERE/source, root, layer, out/name)
             for root, name in ((original, 'original'), (build.ROOT, 'candidate'))]
     commands = [Path(str(binary)+'.cmd').read_text().replace(str(binary), '$BIN')
                 .replace(str(root.resolve()/'src'), '$SRC')
                 for binary, root in zip(bins, (original, build.ROOT))]
     if commands[0] != commands[1]:
         raise RuntimeError('Build commands differ')
-    manifest['commands'][layer] = commands[0]
+    manifest['commands'][layer if source=='render.cpp' else 'transitions-'+layer] = commands[0]
+    return bins
+
+
+def run_transitions(layer, original, out, manifest, env):
+    source = 'transitions.cpp'
+    bins = build_pair(source, layer, original, out, manifest)
+    manifest['transition_driver'] = hashlib.sha256((build.HERE/source).read_bytes()).hexdigest()
+    if layer=='engine':
+        edges = [subprocess.check_output([binary, '--pm'], env=env) for binary in [bins[0]]+bins]
+        for data in edges[1:]:
+            result = compare(edges[0], data, 16*4*4*2*3, 4)
+            if result['different']:
+                raise RuntimeError(f'Prepared PM edge mismatch (case, operator): {result}')
+        manifest['pm_edges'] = hashlib.sha256(edges[0]).hexdigest()
+        print('6144 prepared PM values match bitwise')
+    for mode, key in enumerate(['engine'] if layer=='engine' else ['module-Additive','module-Legacy']):
+        paths = [out/(key+'-'+name+'.f32') for name in ('original','repeat','candidate')]
+        meta = [subprocess.check_output([binary, str(mode), path], env=env, text=True).split()
+                for binary, path in zip([bins[0]]+bins, paths)]
+        if meta[0]!=meta[1] or meta[0]!=meta[2] or meta[0][:2]!=['65536','4']:
+            raise RuntimeError(f'{key}: transition inputs or shape differ: {meta}')
+        raw = paths[0].read_bytes()
+        # Per lane: audio, then phase and unscaled previous output for each operator.
+        for path in paths[1:]:
+            result = compare(raw, path.read_bytes(), 65536, 4*9)
+            if result['different']:
+                frame, column = result['first']
+                lane, field = divmod(column, 9)
+                raise RuntimeError(f'{path}: frame {frame}, lane {lane}, field {field}: {result}')
+        manifest.setdefault('transitions', {})[key] = dict(
+            frames=65536, voices=4, rate=48000, inputs=meta[0][2], sha256=hashlib.sha256(raw).hexdigest())
+        for path in paths:
+            path.unlink()
+        print(key, 'transition audio and operator history match bitwise')
+
+
+def run_layer(layer, original, out, manifest):
+    bins = build_pair('render.cpp', layer, original, out, manifest)
     link = ['otool', '-L'] if sys.platform == 'darwin' else ['ldd']
     manifest['libraries'][layer] = subprocess.check_output(link+[str(bins[0])], text=True)
     env = os.environ.copy()
@@ -115,6 +167,7 @@ def run_layer(layer, original, out, manifest):
         for path in paths:
             path.unlink()
         print(key, 'bitwise identical')
+    run_transitions(layer, original, out/'transitions', manifest, env)
 
 
 def main():
@@ -137,14 +190,11 @@ def main():
         original = build.extract(PIN, Path(tmp))
         for layer in (['engine','module'] if args.layer=='both' else [args.layer]):
             run_layer(layer, original, args.out/layer, manifest)
-    historical = build.ROOT/'docs/four-v2-evidence/sonic.json'
-    if historical.exists():
-        old = json.loads(historical.read_text())
-        changed = drift(manifest['cases'], old['cases'])
-        if changed or old['original'] != PIN or old['workload'] != manifest['workload']:
-            print('Historical reference drift; local pair matched. Check environment and workload:', changed, file=sys.stderr)
-            (args.out/'drift.json').write_text(json.dumps(manifest,indent=2))
-            return 1
+    changed = reference_drift(manifest, build.ROOT/'docs/four-v2-evidence')
+    if changed:
+        print('Historical reference drift; local pair matched. Check environment and workload:', changed, file=sys.stderr)
+        (args.out/'drift.json').write_text(json.dumps(manifest,indent=2))
+        return 1
     (args.out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
 
 

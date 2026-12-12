@@ -22,13 +22,16 @@ def main():
     mode.add_argument('--baseline-only', action='store_true')
     mode.add_argument('--controls', action='store_true',
                       help='Compare original, --before and current on the control-read grid')
+    mode.add_argument('--feedback', action='store_true',
+                      help='Compare original, --before and current on sine PM and controls')
     args = parser.parse_args()
+    three_way = args.controls or args.feedback
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
     sdk = Path(os.environ.get('RACK_DIR', build.ROOT/'Rack-SDK')).resolve()
     os.environ['DYLD_LIBRARY_PATH' if sys.platform=='darwin' else 'LD_LIBRARY_PATH'] = str(sdk)
     roots = {}
-    if args.controls:
+    if three_way:
         roots['original'] = build.extract(PIN, out/'pinned')
     roots['before'] = build.extract(args.before, out/'source')
     if not args.baseline_only:
@@ -37,8 +40,14 @@ def main():
         for layer in ('capture', 'engine', 'module'):
             build.build(build.HERE/'bench.cpp', root, layer, out/name/layer)
     jobs = []
-    for case in (['P1','P2','P3','P3L'] if args.controls else CASES):
-        for voices in ((1,4,8,16) if args.controls and case=='P1' else (1,16)):
+    cases = ['P1','P2','P3','P3L'] if three_way else CASES
+    grid = [(case, (1,4,8,16) if args.controls and case=='P1' else (1,16)) for case in cases]
+    if args.feedback:
+        # The historical --controls reproduction uses an older measure.py.
+        from measure import SINE_GRID
+        grid.extend(SINE_GRID)
+    for case, widths in grid:
+        for voices in widths:
             base = ['--case',case,'--voices',str(voices),'--rate','48000']
             key = f'{case}-{voices}'
             frames = 1048576//voices
@@ -71,11 +80,11 @@ def main():
         for frames, pair in jobs:
             for job in pair:
                 timed(job,frames)
-        for rep in range(1 if args.baseline_only else 12 if args.controls else 9):
+        for rep in range(1 if args.baseline_only else 12 if three_way else 9):
             rng.shuffle(jobs)
             for frames, pair in jobs:
                 # Rotate and reverse to cover all six three-build orders equally.
-                offset = rep%3 if args.controls else 0
+                offset = rep%3 if three_way else 0
                 order = pair[offset:]+pair[:offset]
                 rows = [timed(job,frames) for job in (order[::-1] if rep%2 else order)]
                 if len({row['digest'] for row in rows}) != 1:
@@ -94,7 +103,12 @@ def main():
         meta = pair[0][2]
         times = {name:[int(r['ns'])/frames for r in rows if r['build']==name and
                        all(r[k]==str(meta[k]) for k in ('case','voices','layer'))] for name in roots}
-        print(meta['case'],meta['voices'],meta['layer'],*[round(median(t),2) for t in times.values()])
+        medians = {k: median(v) for k,v in times.items()}
+        print(meta['case'],meta['voices'],meta['layer'],*[round(t,2) for t in medians.values()], end='')
+        if args.feedback:
+            for label, base in [('incremental','before'), ('cumulative','original')]:
+                print(f" {label}={100*(1-medians['after']/medians[base]):+.2f}%", end='')
+        print()
 
 
 if __name__ == '__main__':

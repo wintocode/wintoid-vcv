@@ -1,0 +1,28 @@
+{
+  "original": "e92e8540b2064f695b296af97073672923ac5394",
+  "transition_driver": "02fa7778be5c2b53980b67f1392be6d551e29b6f528d264657f0779bb7d197ec",
+  "pm_edges": "3024f0ef374552f981628aa38b07512a77a462883ebbf06d07a98bcf3b5f883b",
+  "transitions": {
+    "engine": {
+      "frames": 65536,
+      "voices": 4,
+      "rate": 48000,
+      "inputs": "8481d694c1d17565",
+      "sha256": "04bcb42d84752d26596e3b10ca5aee9729d09317aa60192edd4647046c7d726b"
+    },
+    "module-Additive": {
+      "frames": 65536,
+      "voices": 4,
+      "rate": 48000,
+      "inputs": "6b1c2fc04a0c40e4",
+      "sha256": "b41d3d107b277381faf9109f6bbc5b313a7550966304131a6f1d1400ad6f0f99"
+    },
+    "module-Legacy": {
+      "frames": 65536,
+      "voices": 4,
+      "rate": 48000,
+      "inputs": "119a6c12360d2ad1",
+      "sha256": "c271d014698ca47965e576197b8b34c2321bc7b5d3a494770227ee3e39aca1fd"
+    }
+  }
+}

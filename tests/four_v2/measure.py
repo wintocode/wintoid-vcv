@@ -14,6 +14,10 @@ import time
 import build
 
 
+SINE_GRID = [(case, (1, 4, 8, 16) if case in ('S0', 'S1', 'S2') else (1, 16))
+             for case in 'S0 S1 SC S2 S4 SM SP SF SA SL SX'.split()]
+
+
 def budget_percent(ns, rate):
     return ns*rate/10000000
 
@@ -46,7 +50,7 @@ def prepare(out, grid):
         assert overhead(audio[0]==bytes([audio[0][0]^1])+audio[0][1:],1,1) is None
         print(path.name, 'matched' if matched else 'UNMATCHED', len(signal), flush=True)
         for layer in ('module','engine'):
-            row = dict(case=case,mode='Legacy' if case=='P3L' else 'Additive',voices=voices,
+            row = dict(case=case,mode='Legacy' if case in ('P3L','SL') else 'Additive',voices=voices,
                        rate=rate,layer=layer,matched=int(matched),stream_bytes=len(signal),
                        inputs=hashlib.sha256(signal).hexdigest())
             jobs.append((path,[out/layer,*args,'--time'],row))
@@ -122,7 +126,7 @@ def measure(jobs, out):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('suite',choices=['initial','scaling'])
+    parser.add_argument('suite',choices=['initial','scaling','sine'])
     parser.add_argument('--out',type=Path,required=True)
     parser.add_argument('--prepare-only',action='store_true')
     args = parser.parse_args()
@@ -132,7 +136,9 @@ def main():
         Path(os.environ.get('RACK_DIR',build.ROOT/'Rack-SDK')).resolve())
     grid = [(p,v,48000) for p in ('P1','P2','P3','P3L') for v in (1,16)]
     assert len(grid)==8 and budget_percent(1000,48000)==4.8
-    if args.suite=='scaling':
+    if args.suite=='sine':
+        grid = [(p,v,48000) for p,widths in SINE_GRID for v in widths]
+    elif args.suite=='scaling':
         grid = [(p,v,r) for p in ('P1','P3') for r in (48000,44100,96000)
                 for v in ((4,8) if r==48000 else (1,16))]
         grid += [('W'+str(i),1,48000) for i in range(4)]
