@@ -21,6 +21,40 @@ P1 initial Additive settings, V/Oct 0.04 V × zero-based lane. P2 retains that p
 
 Calibration warmed the system for ≥2 s and each case ≥250 ms before seeded shuffled/reversed rounds. Scaled MAD 0.012–0.314%; earlier trial medians agreed within 0.2%. Controls sample feed/read and digest costs (not full parameter access): P3 module 5.7/78.6 ns mono/16, engine 0.9/14.5 ns. No subtraction of controls. Replay memory traffic and compiler context differ. Module minus engine is approximate. P3L module costs 1.3%/2.7% less than P3 here, but effective synthesis also changes; this cannot be assigned to modulation arithmetic. These timings alone do not establish hotspots.
 
+## Sampling and diagnostic selection
+
+External macOS `sample`, revision `e1efa50`, same flags. Run `measure.py initial --prepare-only --out "$out"` with an absolute output path. In each `$out/Patch-Voices-48000` directory run `"$out/$layer" --case "$patch" --voices "$voices" --rate 48000 --hold 20` in the background with the SDK library path set. After 1 s run `sample "$pid" 15 -file "$out/$patch-$voices-$layer.txt"`. Eight unsampled checks using `--time` with 1,048,576/voices frames agreed with baseline medians within 1.4%. All eight external replay preparations matched. Driver includes recurring batch setup every 65,536 frames; no generation or process launch in the sampled interval.
+
+Main-thread samples. I/S = inclusive / self counts for the actual module and engine symbols. Count outermost occurrences once per stack; self is the leaf count. `sinf` excludes stubs. Driver column is `Work::run` self, not all harness overhead. Counts overlap; never sum inclusive columns.
+
+| Case | Voices | Layer | Total | Module I/S | Engine I/S | sinf self | Driver self |
+|---|---:|---|---:|---:|---:|---:|---:|
+| P1 | 1 | engine | 12698 | — | 12362/10265 | 2330 | 19 |
+| P1 | 1 | module | 12684 | 12517/3532 | 8538/7251 | 1462 | 38 |
+| P1 | 16 | engine | 12608 | — | 12302/10029 | 2490 | 20 |
+| P1 | 16 | module | 12638 | 12559/1042 | 11122/9402 | 1900 | 10 |
+| P3 | 1 | engine | 12078 | — | 11899/4542 | 7338 | 12 |
+| P3 | 1 | module | 12122 | 11854/1820 | 9707/3160 | 6560 | 183 |
+| P3 | 16 | engine | 12067 | — | 11890/4331 | 7527 | 15 |
+| P3 | 16 | module | 12022 | 11787/1338 | 10273/3438 | 6860 | 210 |
+
+P3 module `sinf` self is 54–57%, P1 12–15%. These are statistical samples, not recoverable time. In particular P1 mono engine inclusive share in the module is 67% versus 88% by isolated timing ratio; sampling bias and different compiled contexts preclude exact decomposition. `otool -tvV` on the optimised engine shows a call to `_sinf` **before** testing Warp. `wave_warp_blep` only uses that result through Warp ≤ 1/3. Test P2 mono with all Warp controls 0, 0.25, 0.5 and 0.9, otherwise unchanged. Stop after comparing regions; feedback alters phase trajectories so this cannot isolate the benefit of changing the call. No trial DSP edits.
+
+Scaling questions: does cost per lane flatten between 1 and 16 voices, and does time per audio second track rate? Add only missing P1/P3 anchor points, holding the 256-frame modulation sequence fixed (physical CV frequency scales with rate). Stop at these points unless they contradict the baseline. The P3 versus P3L difference also appears in replay, so do not infer a mode-arithmetic bottleneck. Exponential functions individually account for under 2% self in these module captures; no broad cache sweep justified.
+
+## Scaling and Warp results
+
+Run the initial command with `scaling` instead of `initial`. Revision `3c34bcc`, 288 additional rows in the same CSV. All 16 matched pairs passed full render checks. Scaled MAD ≤0.89%. Values below are full module medians, not meter readings.
+
+| Patch | 48 kHz ns/frame at 1 / 4 / 8 / 16 voices | 16 voices ns/frame at 44.1 / 48 / 96 kHz | 16 voices ms/audio second at those rates |
+|---|---|---|---|
+| Default | 311 / 1215 / 2432 / 4795 | 4826 / 4795 / 4832 | 213 / 230 / 464 |
+| Heavy | 402 / 1601 / 3196 / 6362 | 6439 / 6362 / 6410 | 284 / 305 / 615 |
+
+16 voices cost 15.4× and 15.8× mono. Per-voice time is nearly flat from four voices (304→300 ns and 400→398 ns). Standalone engine at 4/8 voices: 963/1918 ns default, 1387/2770 ns heavy. Rate changes barely move per-frame costs: mono 313/311/313 ns default and 404/402/405 ns heavy. Matched input hashes agree across rates. Small differences between runs and binary revisions are not evidence of rate-specific work. Doubling rate roughly doubles CPU time per second.
+
+Warp-only W0–W3 (0, 0.25, 0.5, 0.9) produced module medians 384, 395, 356, 375 ns; engine 351, 363, 323, 337 ns. Capture comparison confirmed only four Warp values changed. Cost is non-monotonic. The optimised binary computes sine even at 0.5 and 0.9 where its result is unused. That is an opportunity to evaluate separately, not an estimate of savings. No alternative DSP was run.
+
 ## Feasibility checkpoint
 
 Production tree at `ac289869824e0c81315119527ba381869f1faa23` unchanged from the sonic pin. Darwin 27.2.0 arm64, macOS 27.2.1 (26B131), Apple clang 21.0.0 (clang-2100.4.1.1), SDK changelog 2.6.6. `make -Bn plugin.dylib` showed C++11, libc++, PIC, debug symbols, `-O3 -funsafe-math-optimizations -fno-omit-frame-pointer` plus the SDK target flags below. The executable replaces plugin shared linking with normal executable linking; only the module links `-lRack`. libc++ warned about the SDK's old deployment target. No sanitizer flags. The engine recipe also works without SDK headers or library; omit `FOUR_BUILD_FLAGS` for portable standalone checks, not comparison with this Mac build.
