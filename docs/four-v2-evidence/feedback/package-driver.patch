@@ -1,0 +1,78 @@
+--- a/dylib.cpp
++++ b/dylib.cpp
+@@ -23,4 +23,7 @@
+ #ifdef FOUR_MODULE
+-#include "FourV2/FourV2.cpp"
+-Plugin* pluginInstance = nullptr;
++#include <rack.hpp>
++#include "ids.h"
++#include <dlfcn.h>
++using namespace rack;
++Model* modelFourV2 = nullptr;
+ #endif
+@@ -35,5 +38,5 @@
+ #ifdef FOUR_MODULE
+-    std::unique_ptr<FourV2> m(static_cast<FourV2*>(modelFourV2->createModule()));
+-    m->outputs[FourV2::MAIN_OUTPUT].channels = 1;
+-    FourV2::ProcessArgs args = {};
++    std::unique_ptr<Module> m(modelFourV2->createModule());
++    m->outputs[IDs::MAIN_OUTPUT].channels = 1;
++    Module::ProcessArgs args = {};
+     args.sampleRate = 48000.f;
+@@ -50,3 +53,3 @@
+         m->process(args);
+-        float y = m->outputs[FourV2::MAIN_OUTPUT].getVoltage();
++        float y = m->outputs[IDs::MAIN_OUTPUT].getVoltage();
+ #else
+@@ -69,3 +72,23 @@
+ int main(int argc, char** argv) {
+-    if (argc>1 && !std::strcmp(argv[1], "--case")) return workload(argc, argv);
++    const char* image = std::getenv("FOUR_IMAGE");
++    if (!image) return 4;
++    void* handle = dlopen(image, RTLD_NOW|RTLD_LOCAL);
++    if (!handle) { std::fprintf(stderr, "%s\n", dlerror()); return 4; }
++    auto init = reinterpret_cast<void (*)(Plugin*)>(dlsym(handle,"init"));
++    if (!init) return 4;
++    rack::Context context;
++    rack::contextSet(&context);
++    context.engine = new rack::engine::Engine;
++    Plugin plugin;
++    plugin.slug = "wintoid";
++    plugin.version = "2.3.3";
++    init(&plugin);
++    modelFourV2 = plugin.getModel("FourV2");
++    if (!modelFourV2 || modelFourV2->plugin!=&plugin) return 4;
++    if (argc>1 && !std::strcmp(argv[1], "--case")) {
++        rack::plugin::plugins.push_back(&plugin);
++        int result = workload(argc, argv);
++        rack::plugin::plugins.clear();
++        return result;
++    }
+     if (argc == 3 && !std::strcmp(argv[1], "--hold")) {
+@@ -113,5 +136,14 @@
+     std::vector<float> cv;
+-    void prepare(FourV2& m) const {
+-        using M = FourV2;
+-        m.setModulationMode(legacy ? four_v2::LEGACY_MODULATION : four_v2::ADDITIVE_MODULATION);
++    void prepare(Module& m) const {
++        using M = IDs;
++        if (legacy) {
++            json_t* old = m.toJson();
++            json_object_del(old, "data");
++            m.fromJson(old);
++            json_decref(old);
++        }
++        json_t* data = m.dataToJson();
++        const char* mode = json_string_value(json_object_get(data, "modulationMode"));
++        if (!mode || std::strcmp(mode, legacy ? "legacy" : "additive")) std::exit(5);
++        json_decref(data);
+         m.outputs[0].channels = 1;
+@@ -174,6 +206,6 @@
+ #ifdef FOUR_MODULE
+-        std::unique_ptr<FourV2> module(static_cast<FourV2*>(modelFourV2->createModule()));
++        std::unique_ptr<Module> module(modelFourV2->createModule());
+         auto& m = *module;
+         prepare(m);
+-        FourV2::ProcessArgs args = {};
++        Module::ProcessArgs args = {};
+         args.sampleRate = rate; args.sampleTime = 1.f/rate;

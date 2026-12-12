@@ -1,0 +1,19 @@
+diff --git a/src/FourV2/engine.h b/src/FourV2/engine.h
+index 34f7058..10adeda 100644
+--- a/src/FourV2/engine.h
++++ b/src/FourV2/engine.h
+@@ -170,7 +170,13 @@ inline float prepared_operator_pm_cycles(
+ {
+     float internalPm = gather_modulation(
+         op, opOut, output, 1.f, algorithm);
+-    internalPm += calc_feedback(previous[op], feedbackAmount[op]);
++    // Test the effective amount after modulation. Clipping a signed zero
++    // leaves it unchanged; its addition only matters if routed PM is zero.
++    const float amount = feedbackAmount[op];
++    if (amount != 0.f)
++        internalPm += calc_feedback(previous[op], amount);
++    else if (internalPm == 0.f)
++        internalPm += previous[op] * amount;
+     float pm = pmDepth * finite_or(internalPm, 0.f);
+     if (algorithm.carrier[op])
+         pm += externalPmCycles;
