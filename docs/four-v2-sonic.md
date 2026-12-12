@@ -2,16 +2,28 @@
 
 Run from the repository root. No timing harness, profiler, host or audio interface required. The engine check needs Git history, tar, Python 3.9+, a C++11 compiler and `otool` (macOS) or `ldd` (Linux), not the Rack SDK.
 
+## Running during DSP development
+
+Run the full check before and after changes to the engine, parameter preparation or CV processing. It tests the **working tree**, including uncommitted source edits. From the repository root on the investigation Mac (arm64, Rack SDK 2.6.6):
+
 ```sh
 out=$(mktemp -d)
-python3 -B tests/four_v2/test_sonic.py
-env -u RACK_DIR python3 -B tests/four_v2/sonic.py engine --out "$out/engine-check"
 export RACK_DIR="$PWD/Rack-SDK"
-python3 -B tests/four_v2/sonic.py module --out "$out/module-check"
+export FOUR_BUILD_FLAGS='-stdlib=libc++ -march=armv8-a+fp+simd -mmacosx-version-min=10.9'
+python3 -B tests/four_v2/test_sonic.py &&
 python3 -B tests/four_v2/sonic.py both --out "$out/combined"
 ```
 
-Use a fresh output folder. For the investigation on macOS arm64, first export `FOUR_BUILD_FLAGS='-stdlib=libc++ -march=armv8-a+fp+simd -mmacosx-version-min=10.9'` to match the existing Rack SDK build. Recheck against `make -Bn plugin.dylib` when the toolchain changes. The builder uses `-O3 -funsafe-math-optimizations -fno-omit-frame-pointer` with symbols and no sanitizers. Use the same settings on both sides.
+Require exit status zero, **54 `bitwise identical` results** (18 engine, 36 module) and `$out/combined/manifest.json`. The checker tests alone do not render audio. Use a fresh output directory each run. For focused checks choose either command below; neither alone replaces the combined check:
+
+```sh
+# Engine only, no Rack dependency
+env -u RACK_DIR python3 -B tests/four_v2/sonic.py engine --out "$out/engine-check"
+# Actual FourV2 module, SDK and library required
+python3 -B tests/four_v2/sonic.py module --out "$out/module-check"
+```
+
+Point `RACK_DIR` at the local SDK if installed elsewhere. Do not copy the Mac-specific flags to another target. Match `make -Bn plugin.dylib` for the target and record the compiler and SDK when comparing results. The builder uses `-O3 -funsafe-math-optimizations -fno-omit-frame-pointer` with symbols and no sanitizers. Run the separate correctness suites with `make -C tests run` and `make -C tests -B rack-run RACK_DIR="$RACK_DIR"`.
 
 The immutable reference is `e92e8540b2064f695b296af97073672923ac5394`. Do not advance it after optimisations. Its archived sources and current `src` are built separately with the same driver. The check verifies compiler dependencies, per-frame input fingerprints, repeatability across independent original launches, and every sample starting at frame zero. Engine samples are oscillator units. Module samples are actual main-output volts; the module check requires the SDK and Rack library. Missing SDK is a failure for `both`.
 

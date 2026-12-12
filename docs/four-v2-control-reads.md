@@ -1,6 +1,6 @@
 # FourV2 shared operator reads — investigation result
 
-**Recommendation: do not retain the second optimisation.** The production tree is back at the accepted sine-only implementation. The [candidate diff](four-v2-evidence/control-reads.patch) is evidence, not applied code. No changes to the original sonic pin or the [first optimisation](four-v2-warp-results.md). Listening remains deferred.
+**Decision: rejected.** The small polyphonic benefit did not justify consistent mono regressions or the more complicated first-lane implementation. Reconsider only if new profiling evidence or a materially different approach changes that trade-off. The production tree is back at the accepted sine-only implementation. The [candidate diff](four-v2-evidence/control-reads.patch) is evidence, not applied code. No changes to the original sonic pin or the [first optimisation](four-v2-warp-results.md). Listening remains deferred.
 
 ## Controlled timings
 
@@ -45,6 +45,6 @@ export FOUR_BUILD_FLAGS='-stdlib=libc++ -march=armv8-a+fp+simd -mmacosx-version-
 python3 -B tests/four_v2/warp_compare.py --controls --before 1d447e20ac73bb6c02df754247b8257c2c83d851 --out "$(mktemp -d)/comparison"
 ```
 
-## Rack comparison pending
+## Final Rack comparison
 
-Compare original, sine-only and shared builds in one Rack session with identical pitch and CV fan-out per row. Use the same 48 kHz and one thread throughout; inspect per-module readings rather than whole-patch CPU. Temporary test copies use distinct manifest slugs, not modified dylibs. An isolated development launch loaded all three plugins and restored six FourV2 instances. This verifies patch loading only, not practical savings, browser visibility or normal-profile results. At 0.1 percentage point meter resolution the predicted pure-sine mono difference is below one display increment. No practical CPU claim until measured.
+[Simultaneous readings](four-v2-performance.md#final-simultaneous-rack-comparison) showed 0–0.1 percentage point less CPU for eight-voice default sine with sharing, 0.2 points less for heavy Additive and 0.4 points less for heavy Legacy versus sine-only. The meter cannot reliably resolve the small mono differences at 0.1-point resolution. The repeated three-build timings above are the basis for rejection, not an extrapolation from the eight-voice snapshots.

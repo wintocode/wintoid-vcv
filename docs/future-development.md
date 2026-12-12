@@ -10,14 +10,14 @@ design before preparing an implementation plan.
 FourV2 additive modulation and Legacy compatibility have been implemented and
 accepted after Rack evaluation. See [the modulation design](superpowers/specs/2026-12-11-four-v2-modulation-design.md).
 Fixed-mode musical note entry is implemented and accepted after successful
-user evaluation in Rack. Performance investigation is next in the agreed
-sequence, but still requires separate authorization before work begins.
+user evaluation in Rack. The [FourV2 performance workstream](four-v2-performance.md)
+is closed. No further performance work or visualisation is authorised.
 
 The agreed development order is:
 
 1. Additive modulation and Legacy compatibility, including user acceptance in Rack.
 2. Fixed-frequency musical note entry.
-3. Performance profiling and optimisation, with findings reviewed before DSP changes.
+3. Performance profiling and optimisation (closed; listening deferred).
 4. Visual modulation feedback, subject to performance findings and separate
    design approval; it may be simplified, deferred or abandoned.
 
@@ -50,15 +50,17 @@ not authorize the performance investigation or any other follow-on work.
 - Preserve parameter representation, serialization, numeric display
   precision and round-trip behavior. Add parser and actual quantity tests.
 
-## Agreed follow-on: FourV2 performance investigation and optimisation
+## Closed: FourV2 performance investigation and optimisation
 
-**Status:** objective and constraints agreed; deferred, separate investigation
-following modulation fixes and fixed-frequency musical note entry, before
-visual modulation feedback. No profiling, benchmarking, optimisation,
-refactoring or performance infrastructure is authorized as part of the
-current modulation project.
+**Status:** closed after [controlled timings and simultaneous Rack checks](four-v2-performance.md#final-simultaneous-rack-comparison).
+Retain [conditional sine evaluation](four-v2-warp-results.md) and the permanent
+[sonic regression suite](four-v2-sonic.md) and benchmarks. Listening remains
+deferred. [Sharing operator reads](four-v2-control-reads.md) was rejected:
+small polyphonic gains did not justify mono regressions, and the simpler
+implementation changed Legacy audio. No further optimisation is planned.
+The original scope below records constraints and hypotheses, not open tasks.
 
-### Objective and investigation candidates
+### Original objective and investigation candidates
 
 Reduce CPU usage wherever reasonably possible without compromising sound
 quality, synthesis capabilities, portability, maintainability or backwards
@@ -163,8 +165,8 @@ Consider an optional display setting, including skipping statistics when off.
 
 ### Separate evaluation gates
 
-Complete the separate performance investigation after modulation and musical
-note entry before deciding whether to build visualization. Reuse its measured
+The performance investigation is complete; visualization still requires a
+separate decision and approval. If approved, reuse the measured
 core-oscillator baseline, refreshing it for the actual build/configuration
 immediately before any separately approved prototype. Do not introduce
 visualization statistics or infrastructure to establish that core baseline.

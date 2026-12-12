@@ -1,10 +1,35 @@
 # FourV2 performance investigation
 
-## Findings for review
+**Closed.** Retain the [Warp sine change](four-v2-warp-results.md) (`e252ef0`) and the permanent [sonic regression suite](four-v2-sonic.md) and benchmarks. [Shared parameter reads](four-v2-control-reads.md) were rejected. Listening evaluation is deferred. No further performance work is planned.
+
+## Final simultaneous Rack comparison
+
+Rack Pro 2.6.6 on macOS arm64. The original, sine-only and experimental shared-read builds ran side by side, with identical controls, pitch and CV sources within each row. Separate plugin manifest names allowed all three unmodified binaries to load. The installed files were checked by SHA-256. An eight-second sample mapped execution addresses in both `FourV2::process` and `four_v2::engine_process` to each distinct loaded image UUID. Sampling was separate from the meter observations.
+
+Per-module CPU meter snapshots, in percent. Columns are measured readings, not estimates from standalone timings. The two default observations are shown separately.
+
+| Workload | Voices | Original | Retained sine-only | Rejected shared reads |
+|---|---:|---:|---:|---:|
+| Default sine, first | 1 | 1.9 | 1.8 | 1.8 |
+| Default sine, first | 8 | 13.6 | 13.6 | 13.5 |
+| Default sine, second | 1 | 1.8 | 1.7 | 1.8 |
+| Default sine, second | 8 | 13.1 | 13.1 | 13.1 |
+| Heavy Additive | 1 | 2.3 | 2.1 | 2.1 |
+| Heavy Additive | 8 | 17.5 | 16.4 | 16.2 |
+| Heavy Legacy | 1 | 2.3 | 2.1 | 2.1 |
+| Heavy Legacy | 8 | 17.5 | 16.4 | 16.0 |
+
+Rack reported 59.5% average / 69.9% maximum for the Additive patch and 58.5% / 61.9% for Legacy. No displayed peak reached saturation. The heavy patches used one shared Fundamental sine source per row rather than the benchmark's independent phase offsets. At eight voices the retained change reduced each heavy reading by **1.1 percentage points**, or about **6.3% relative** to 17.5%. Default sine showed no visible eight-voice saving. These are snapshots at 0.1-point resolution, not repeated timing distributions, and do not predict other patches, 16-voice Rack savings or other platforms.
+
+In the separate controlled 48 kHz [paired timing runs](four-v2-warp-results.md), the retained change reduced full-module processing time by 6.4% mono / 7.1% at 16 voices for heavy Additive and 9.0% / 9.2% for heavy Legacy. These are measured execution-time reductions, **not** Rack meter readings. The earlier separate-session default readings shifted enough that normalising the heavy readings against them cannot establish a speedup. Use the simultaneous comparison for Rack and the paired runs for precise timing.
+
+The extra shared-read change saved only 0.68% on 16-voice default sine versus sine-only in controlled runs and made mono default 2.76% slower. All four mono workloads regressed. A simpler alternative failed bitwise comparison under feedback. The trade-off does not justify the added complexity. Do not revisit without new evidence that changes that balance.
+
+## Original investigation findings (before optimisation)
 
 FourV2 scales nearly linearly with active voices. In the heavy 16-voice case the engine replay takes 5.48 µs of the module benchmark's 6.36 µs per frame. The priority is **work inside the oscillator**, not choosing a different modulation mode. No production edits or experimental optimisations were made. See the [independent sonic checks](four-v2-sonic.md), [original fingerprints](four-v2-evidence/sonic.json) and [timings](four-v2-evidence/baseline.csv). Windows remains unverified.
 
-### Ranked opportunities, not authorised changes
+### Initial hypotheses (historical, not a backlog)
 
 1. **Avoid unused sine evaluation above the first Warp region.** Strong evidence of redundant work in this build (P3 profiles, compiled call order, W0–W3 below), uncertain savings. Applies in mono and polyphony only to operator passes above 1/3; no expected benefit at default Warp. Preserve the exact boundary and existing arithmetic, including the sine–triangle endpoint. Low code complexity, portable, low maintenance. Compiler motion may negate savings or change rounding; feedback makes even small differences consequential. First verify emitted code and bitwise output, then time the affected and unaffected regions separately. Do not approximate sine or infer savings equal to its sampled share.
 2. **Test sharing operator knob and attenuation reads within a host sample.** Moderate confidence in repeated source work, lower confidence in payoff. `FourV2::process` already prepares tuning and Coarse/Fine outside the lane loop, but reads four controls and four attenuators per operator inside it. P1/P3 16-voice module–engine gaps are 0.99/0.88 µs per frame for *all* additional work, not expected savings. Module self shares are 8%/11% in those profiles. Little expected mono benefit. First confirm repeated loads in the relevant compiled paths. Moderate complexity and maintenance; portable. Check Rack parameter update semantics before sharing; retain per-sample updates, connection state and per-lane audio-rate processing. Avoid persistent cache invalidation.
@@ -13,6 +38,8 @@ FourV2 scales nearly linearly with active voices. In the heavy 16-voice case the
 Review each proposal separately. For any approved change compare the same unmodified Git pin, both renderer layers, sanitizer tests and listening, then alternate original/candidate timings with identical inputs. Reject unexplained bit changes and unrepeatable gains. No recommendation to implement visualisation follows from this baseline.
 
 ## Rack validation
+
+**Original baseline only.** For the final comparison see [simultaneous Rack results](#final-simultaneous-rack-comparison).
 
 Rack Pro 2.6.6 macOS arm64, 48 kHz, one engine thread. Six simultaneous FourV2 instances in the normal profile; readings are per-module meters to 0.1 percentage point. Three settled snapshots separated by 153 and 22 seconds, **not** continuous 15-second averages. The observed spread is not a confidence interval.
 
