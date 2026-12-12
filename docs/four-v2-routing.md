@@ -4,6 +4,12 @@
 
 The trial started from Warp only (`2d7c3e5`), **not** the [rejected feedback bypass](four-v2-feedback.md). It changes only `src/FourV2/engine.h`. No special case for silence, sine, zero feedback, specific algorithms or modulation modes. No additional state, caching, intrinsics, tuning flags, change to the DC blocker or change to the two oversampled passes. The results below are from isolated builds, not a live Rack meter or a prediction for other CPUs.
 
+## Adversarial sonic follow-up
+
+The [independent comparison with the immutable original](four-v2-evidence/routing/adversarial/README.md) found no differing bits in **45,219,840 lane samples and 497,418,240 state values** across the engine, Additive and Legacy, or in the separately loaded packages' module voltages. Both schedules exercised all 256 ordered algorithm pairs. The rejected history rewrite failed in filter state while Master was still muted.
+
+The removed clamp is redundant by induction: reset histories are zero and both passes always store a clamped, unscaled waveform. The original clamped that value twice before feedback; the candidate still clamps on read. Both scalar and four-element compiled checks preserved every binary32 encoding in the valid interval. This proof does not extend to arbitrary compiler transformations. Even the original changed bits across optimisation settings; within each tested setting the candidate matched its own build of the original. Keep the exact-bit gate and repeat it on each target before acceptance.
+
 ## What each change bought
 
 - **[Routing alone](four-v2-evidence/routing/routing.patch):** all 36 packaged medians improved, 503/504 wins, median saving across rows 9.87%. All 16 tables have `source > destination`. Operators still run 4 → 1. For each target the prepared PM helper starts at the next higher source and accumulates **upwards**, not in evaluation order. Six matrix positions can matter per pass, down from sixteen. The existing table test selects actual edges. No pre-rounded products. The general `gather_modulation` and `operator_pm_cycles` helpers still accept arbitrary routing. The prepared path requires the engine tables.
