@@ -122,7 +122,7 @@ def measure(jobs, out):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('suite',choices=['initial'])
+    parser.add_argument('suite',choices=['initial','scaling'])
     parser.add_argument('--out',type=Path,required=True)
     parser.add_argument('--prepare-only',action='store_true')
     args = parser.parse_args()
@@ -132,6 +132,10 @@ def main():
         Path(os.environ.get('RACK_DIR',build.ROOT/'Rack-SDK')).resolve())
     grid = [(p,v,48000) for p in ('P1','P2','P3','P3L') for v in (1,16)]
     assert len(grid)==8 and budget_percent(1000,48000)==4.8
+    if args.suite=='scaling':
+        grid = [(p,v,r) for p in ('P1','P3') for r in (48000,44100,96000)
+                for v in ((4,8) if r==48000 else (1,16))]
+        grid += [('W'+str(i),1,48000) for i in range(4)]
     jobs = prepare(out,grid)
     if not args.prepare_only:
         measure(jobs,out)

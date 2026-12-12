@@ -94,6 +94,7 @@ int main(int argc, char** argv) {
 struct Work {
     int patch, voices, rate, period;
     bool legacy;
+    float fixedWarp;
 #ifdef FOUR_MODULE
     std::vector<float> cv;
     void prepare(FourV2& m) const {
@@ -107,7 +108,7 @@ struct Work {
             m.params[M::OP1_FREQ_MODE_PARAM+op].setValue(op%2);
             m.params[M::OP1_COARSE_PARAM+op].setValue(5+op);
             m.params[M::OP1_OUTPUT_PARAM+op].setValue(.6f);
-            m.params[M::OP1_WARP_PARAM+op].setValue(.22f+.2f*op);
+            m.params[M::OP1_WARP_PARAM+op].setValue(fixedWarp>=0.f ? fixedWarp : .22f+.2f*op);
             m.params[M::OP1_FOLD_PARAM+op].setValue(.4f);
             m.params[M::OP1_FOLD_TYPE_PARAM+op].setValue(op%3);
             m.params[M::OP1_FEEDBACK_PARAM+op].setValue(.35f);
@@ -187,6 +188,12 @@ static int workload(int argc, char** argv) {
     std::string id(argv[2]), action(argv[7]);
     w.legacy = id=="P3L";
     w.patch = id=="P1" ? 1 : id=="P2" ? 2 : id=="P3" || w.legacy ? 3 : 0;
+    w.fixedWarp = -1.f;
+    const float warps[] = {0.f, .25f, .5f, .9f};
+    if (id.size()==2 && id[0]=='W' && id[1]>='0' && id[1]<='3') {
+        w.patch = 2;
+        w.fixedWarp = warps[id[1]-'0'];
+    }
     w.voices = std::atoi(argv[4]); w.rate = std::atoi(argv[6]);
     if (!w.patch || w.voices<1 || w.voices>16 || w.rate<=0) return 2;
     w.period = w.patch==3 ? 256 : 1;
