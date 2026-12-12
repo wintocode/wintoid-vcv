@@ -1,0 +1,27 @@
+diff --git a/src/FourV2/engine.h b/src/FourV2/engine.h
+index 34f7058..5888222 100644
+--- a/src/FourV2/engine.h
++++ b/src/FourV2/engine.h
+@@ -252,18 +252,16 @@ inline float engine_process(EngineState& state,
+     for (int pass = 0; pass < 2; ++pass)
+     {
+         float opOut[OPERATOR_COUNT] = {};
+-        float previous[OPERATOR_COUNT] = {};
+-        for (int op = 0; op < OPERATOR_COUNT; ++op)
+-            previous[op] = engine_signal(state.ops[op].prevOutput);
+
+-        // The immutable routing table only contains feed-forward edges from
+-        // higher-numbered operators to lower-numbered destinations.
++        // Higher sources already hold this pass's waveform. The current
++        // slot can carry its own raw feedback until we replace it below.
+         for (int op = OPERATOR_COUNT - 1; op >= 0; --op)
+         {
+             phase_advance(state.ops[op].phase, increment[op]);
+
++            opOut[op] = state.ops[op].prevOutput;
+             const float pm = prepared_operator_pm_cycles(
+-                op, opOut, safeOutput, previous, safeFeedback,
++                op, opOut, safeOutput, opOut, safeFeedback,
+                 safePmDepth, safeExternalPm, algorithm);
+             const float modulatedPhase = wrap_phase(
+                 state.ops[op].phase + pm);

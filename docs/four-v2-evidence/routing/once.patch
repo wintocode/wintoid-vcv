@@ -1,0 +1,41 @@
+diff --git a/src/FourV2/engine.h b/src/FourV2/engine.h
+index 34f7058..5cb68c2 100644
+--- a/src/FourV2/engine.h
++++ b/src/FourV2/engine.h
+@@ -241,29 +241,27 @@ inline float engine_process(EngineState& state,
+         fold[op] = engine_unit(params.opFold[op], 0.f);
+         foldType[op] = engine_fold_type(params.opFoldType[op]);
+         state.ops[op].phase = wrap_phase(state.ops[op].phase);
+-        state.ops[op].prevOutput = engine_signal(state.ops[op].prevOutput);
+     }
+
+     state.dcBlocker.prevInput = finite_or(state.dcBlocker.prevInput, 0.f);
+     state.dcBlocker.prevOutput = finite_or(state.dcBlocker.prevOutput, 0.f);
+     state.dcBlocker.R = dc_blocker_pole(safeSampleTime);
+
++    float opOut[OPERATOR_COUNT];
++    for (int op = 0; op < OPERATOR_COUNT; ++op)
++        opOut[op] = engine_signal(state.ops[op].prevOutput);
++
+     float result[2] = {};
+     for (int pass = 0; pass < 2; ++pass)
+     {
+-        float opOut[OPERATOR_COUNT] = {};
+-        float previous[OPERATOR_COUNT] = {};
+-        for (int op = 0; op < OPERATOR_COUNT; ++op)
+-            previous[op] = engine_signal(state.ops[op].prevOutput);
+-
+-        // The immutable routing table only contains feed-forward edges from
+-        // higher-numbered operators to lower-numbered destinations.
++        // Higher sources already hold this pass's waveform. Our own slot
++        // still holds the previous pass's raw output for self-feedback.
+         for (int op = OPERATOR_COUNT - 1; op >= 0; --op)
+         {
+             phase_advance(state.ops[op].phase, increment[op]);
+
+             const float pm = prepared_operator_pm_cycles(
+-                op, opOut, safeOutput, previous, safeFeedback,
++                op, opOut, safeOutput, opOut, safeFeedback,
+                 safePmDepth, safeExternalPm, algorithm);
+             const float modulatedPhase = wrap_phase(
+                 state.ops[op].phase + pm);

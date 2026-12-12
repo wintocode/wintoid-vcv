@@ -1,0 +1,254 @@
+[
+  {
+    "case": "P1",
+    "voices": 1,
+    "frames": 1048576,
+    "inputs": "c9d3b0998b595785ec925ab30a339472732bc15fb086c715920631a1bbd9977c",
+    "audio": "77506e093da73e4b5da0962f9ad2e4a2ad564e4697b7be3da05e3ae87c34b6c6"
+  },
+  {
+    "case": "P1",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "318f19d304cf114afca3f4a29430c403442024d5139ea21f67ff35240cedb77f",
+    "audio": "521fea5b02049e7b8503fd1cd72ca298b90e2f642b327c0447e7f36d5deae9c2"
+  },
+  {
+    "case": "P2",
+    "voices": 1,
+    "frames": 1048576,
+    "inputs": "a3be1c047e65ef7f9a2dda2953cc908b7b8d24609d769a584fb25abb49c0dd1a",
+    "audio": "485d80462bd43c41037869b1b044585b791819496f0b9826323b47190d5b94c8"
+  },
+  {
+    "case": "P2",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "248701d4f63b01a50f59e9e43412ebc8f8d3a5a6ef91dc70ced9abbb5e014a1d",
+    "audio": "e627988dd23a9f858c1916f3ba3c07cf9b0d776050012df4d418a0ac8ead55cb"
+  },
+  {
+    "case": "P3",
+    "voices": 1,
+    "frames": 1048576,
+    "inputs": "024c8f756b4dc257a116628ccb6723d55d5a9cbcd98aa86f9b463f3c258c7dcf",
+    "audio": "ca9c5e531ae130d15d1232ab902ba1a7600e9bedcf262e623e90acf0d509b7da"
+  },
+  {
+    "case": "P3",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "1fa69eff8346dfefcea3607ee5784ffbcf1edefe38e61143231c63b8476c3aaa",
+    "audio": "ffc842edce4d8e8f676846d4e800006cc1f23798d6defddab3f37a7237823def"
+  },
+  {
+    "case": "P3L",
+    "voices": 1,
+    "frames": 1048576,
+    "inputs": "e4b03ced7fa350f6a25271c5f7f0e9c0613b1243cea7c5beb62c0b217d26cd46",
+    "audio": "0e384c6970de203126deb253d304abf1f68e1d340a673b40b53d3b9769d69b91"
+  },
+  {
+    "case": "P3L",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "f5924edf0d96e4fb7c73897c80074d4a3364cb83e0a26cb08370b448c8adba78",
+    "audio": "a15db2806f2294cba672134c616a9a1cf3881421701b7e3eb86b61a00b39bb4c"
+  },
+  {
+    "case": "S0",
+    "voices": 1,
+    "frames": 1048576,
+    "inputs": "e08806e898d430a36db888f0d57dfcc4b48e488ff2447e37b58d76d388c3383b",
+    "audio": "3cc4fcf279c31dd2d221e7a576fb82cf9013187468584eae86241ba2dc0403be"
+  },
+  {
+    "case": "S0",
+    "voices": 4,
+    "frames": 262144,
+    "inputs": "1b0b650a661cbe0d980b3188a7cd02b0fba1a827e7584ffff0a49db698acc74e",
+    "audio": "5970929fe5625f035789e0ac1eecc481d8cce0c5b567a932194072a6c2add7e4"
+  },
+  {
+    "case": "S0",
+    "voices": 8,
+    "frames": 131072,
+    "inputs": "84402bad49cf07689dfa30197bca84a272a9cb605ce3ce01fb369577e05aeaac",
+    "audio": "764c287804403ec4c5becf10cd083dcabd2595d920a1125c73c329b7841094ec"
+  },
+  {
+    "case": "S0",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "1186c3333ffda14108bc5cf8a4a11f9c6f1bbb205b3ccff4ea5b582e71bdcd9a",
+    "audio": "e2c54aab21463c7f347d2e3a0e6c130da0d0e0725ea670354611d8c656119325"
+  },
+  {
+    "case": "S1",
+    "voices": 1,
+    "frames": 1048576,
+    "inputs": "c161319c812afc56cf847f2cdd3828dddaa873ce67d6ed8d649020f8ce668ce6",
+    "audio": "8e1550e377eea3d8c14b39b13722a21201eb8942b74146bd028757b09ed91183"
+  },
+  {
+    "case": "S1",
+    "voices": 4,
+    "frames": 262144,
+    "inputs": "d027b0df179045c2204d896ea203610d4a1a92232b073285891e663367db02eb",
+    "audio": "6237cc508a4fae1d92ea788d9dad39ec017d7ceb46e11c5014a01ee6acec53d0"
+  },
+  {
+    "case": "S1",
+    "voices": 8,
+    "frames": 131072,
+    "inputs": "c889ee505c1fdad537256f56980b824c32dde7ca27b060301d6a2aca5e1d62ad",
+    "audio": "b342bb8c219b1542a7866e159c4c4589394fdf4baa0f15d6be11efa9ec42556b"
+  },
+  {
+    "case": "S1",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "2cd1015b378003175dcccc024e43fae4eeb3d7f6f85cf087befae1482aa1b733",
+    "audio": "34f39fc093f75c60d42acfabc4a9f7ae91e456bdd9b368214bfe271df4361c25"
+  },
+  {
+    "case": "SC",
+    "voices": 1,
+    "frames": 1048576,
+    "inputs": "3eb0139471e3744610e4dfce98f00067edc14726d5543146c1f94abaa3d226a5",
+    "audio": "32191fe45eb49f521e7bbae6222cf49f84a79e6cce3dc40357d1416beaacde72"
+  },
+  {
+    "case": "SC",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "c0d475040a8a9cc67d5412cfb6b9cc3b20b14f0559934dadbd0088aecaa7b7d6",
+    "audio": "1b82c0a3993712caadeb80e677834622ccaf75564537abdba3e91aa02118993a"
+  },
+  {
+    "case": "S2",
+    "voices": 1,
+    "frames": 1048576,
+    "inputs": "9330113284c00145697f1fd6fc96a18e3fa1c1c779024de4ff0415e720bb0caa",
+    "audio": "a17dc46156e2771d7b66fde875884d3f98a2cf12019b7c3f5ad356a19aded73a"
+  },
+  {
+    "case": "S2",
+    "voices": 4,
+    "frames": 262144,
+    "inputs": "40506ee7f0bdb075992f301b2467ebd8456d657a2622b26849fce9434599b9de",
+    "audio": "0569a139e9b3bf9d9aa34acce7e92719e63849a0fc37e9e1dc770f8aebc2cc97"
+  },
+  {
+    "case": "S2",
+    "voices": 8,
+    "frames": 131072,
+    "inputs": "3412c33d9ee85eaee5896525982cbff86751f6411d4ee1663401226704555972",
+    "audio": "c436e2a2716408171966b9d52c5e204395ea40fd578a964bf91e73838fee8edd"
+  },
+  {
+    "case": "S2",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "e001a1cd9104cda7c7dbdb318741e4705d91359089a0f35e29e311d595b6e80d",
+    "audio": "0df5cfcd167f33e6bc724a0db2fc8fc16246360b59be44a4da32daa27e1953ce"
+  },
+  {
+    "case": "S4",
+    "voices": 1,
+    "frames": 1048576,
+    "inputs": "9d82ade7d6e4cb7ff24d73ff8ba30042b0f76691d68bc00ac094210def38a5d1",
+    "audio": "750a0069a6da9a39e29406f8539317d0f3cf7d7242f770aca69cf9fa0079712f"
+  },
+  {
+    "case": "S4",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "5e00d19a9a4e7ee55272a3f40f58a831c7a0fd925db2b478e04e2e8798b0424c",
+    "audio": "822550956e4a16de9b1fa998733a57655106302ba8df8cec67f9faa52de5bc06"
+  },
+  {
+    "case": "SM",
+    "voices": 1,
+    "frames": 1048576,
+    "inputs": "233cae5ae2fa68212b3fed30ed7e07353ee0095b8e3654f1e456edf6c97c26ef",
+    "audio": "d7d05ef2401f22c7e6145b8bd175dc3c8426e923344752d49d23f082e6602a18"
+  },
+  {
+    "case": "SM",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "a2a5f55f8798fc1fde1dc4928a0fcfd5019f373b3daab71aaa5a088bdcc50e85",
+    "audio": "1e7798b64ac41faeabece99c3353b7e9560259bbaa1dcf22401ca93b39dbd069"
+  },
+  {
+    "case": "SP",
+    "voices": 1,
+    "frames": 1048576,
+    "inputs": "9c8a4d131d09012bc3c4cdbf444e097b6d0b45c023aa05911f79caf84b3034d7",
+    "audio": "b739cf6fd0eeb089c11cfe05d5cdf7bb951a31fef856e59118388dd2fc3c8580"
+  },
+  {
+    "case": "SP",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "fc52537eca359278da28008cffd74468af205adaeb06d171472d515de6cbd5c4",
+    "audio": "206a5aaf9a0042bab9d60680ea3c7db0b387cb3231fbfc8d0408f6818d2a3067"
+  },
+  {
+    "case": "SF",
+    "voices": 1,
+    "frames": 1048576,
+    "inputs": "01709c4152bac86824c558296c05fdf1aa3e88217649e86ae9d678a236483d39",
+    "audio": "556dfbf3aa6fb04d77313d437772251ee86a3e2a7fec3c18b6165c3722ebfe14"
+  },
+  {
+    "case": "SF",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "09acfe923696cf8b531618f5e5c7547137d5133fe8a773a2e9bc074132ef5741",
+    "audio": "6272c0712b2565f32a061131057300bff4ad2e38abb636d200989028132550fe"
+  },
+  {
+    "case": "SA",
+    "voices": 1,
+    "frames": 1048576,
+    "inputs": "1ea0ae14b47fefb43dd95755c1fd8f56adfd45b5d557318244926b0717b3bcfe",
+    "audio": "964ba6856a8dddadbc1d4c8595977ffe38577b142e873aad62268a16ce9fef5c"
+  },
+  {
+    "case": "SA",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "e9c5794389e7012e279bdfdb73df6a62454558d2595fec826afec9ccf1f5a4e9",
+    "audio": "7e90158424197c92c05b8af4c89e92a8abf61cf9d5f0df7a12e6a3ac4bf83eed"
+  },
+  {
+    "case": "SL",
+    "voices": 1,
+    "frames": 1048576,
+    "inputs": "869c5d90c1dd31e46044a2c30a9f1492fdd3ff5e5a5065db45feac1351157710",
+    "audio": "f4eafd4c217eb6046bc97668416ee8ced418eb1cba1a6e841545b55efe221682"
+  },
+  {
+    "case": "SL",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "f0da1e7238ef089630863c58041d9bbdee1a62db50d42149bcd24bf355c1a507",
+    "audio": "630766fd386ac61b75f2908600edc77daa47bd6e7583e8df9145dc6f7cb86612"
+  },
+  {
+    "case": "SX",
+    "voices": 1,
+    "frames": 1048576,
+    "inputs": "1db564dc86263879320fe09c8145d09ce357ccfb62c0fcdc7fb01faa511c7c4f",
+    "audio": "1b30ee72134bac67040aefb6a296e3ab79682d4953b26ada479263b9fef0c3a6"
+  },
+  {
+    "case": "SX",
+    "voices": 16,
+    "frames": 65536,
+    "inputs": "207d5e79dc9ee9fe0a850b81025b9364508bbeaf960806472b6c88cbec6cdac3",
+    "audio": "8bada390d70ff1fb6930951f22f9367416e0ad65c61ee56e93a920050a7c4ef3"
+  }
+]

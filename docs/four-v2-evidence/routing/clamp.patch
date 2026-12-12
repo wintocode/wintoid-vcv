@@ -1,0 +1,20 @@
+diff --git a/src/FourV2/engine.h b/src/FourV2/engine.h
+index 34f7058..e75ed54 100644
+--- a/src/FourV2/engine.h
++++ b/src/FourV2/engine.h
+@@ -241,7 +241,6 @@ inline float engine_process(EngineState& state,
+         fold[op] = engine_unit(params.opFold[op], 0.f);
+         foldType[op] = engine_fold_type(params.opFoldType[op]);
+         state.ops[op].phase = wrap_phase(state.ops[op].phase);
+-        state.ops[op].prevOutput = engine_signal(state.ops[op].prevOutput);
+     }
+
+     state.dcBlocker.prevInput = finite_or(state.dcBlocker.prevInput, 0.f);
+@@ -252,6 +251,7 @@ inline float engine_process(EngineState& state,
+     for (int pass = 0; pass < 2; ++pass)
+     {
+         float opOut[OPERATOR_COUNT] = {};
++        // Sanitize history on read, including the initial state on pass one.
+         float previous[OPERATOR_COUNT] = {};
+         for (int op = 0; op < OPERATOR_COUNT; ++op)
+             previous[op] = engine_signal(state.ops[op].prevOutput);
