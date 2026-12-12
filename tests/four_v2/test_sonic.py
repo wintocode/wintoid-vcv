@@ -1,0 +1,32 @@
+import struct
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from sonic import compare
+
+
+class Sonic(unittest.TestCase):
+    def test_missing_pin(self):
+        from build import extract
+        with TemporaryDirectory() as tmp, self.assertRaises(RuntimeError):
+            extract('0'*40, Path(tmp))
+
+    def test_foreign_header(self):
+        from build import check_deps
+        with self.assertRaises(RuntimeError):
+            check_deps(Path('original'), [Path('candidate/src/FourV2/engine.h')])
+
+    def test_bits(self):
+        z = bytes(8)
+        self.assertEqual(compare(z, z, 1, 2)['different'], 0)
+        for bit in (1, 0x80000000):
+            r = compare(z, struct.pack('<II', 0, bit), 1, 2)
+            self.assertEqual((r['different'], r['first']), (1, (0, 1)))
+        for bad in (z[:-1], z+b'0', struct.pack('<ff', 0, float('nan')),
+                    struct.pack('<ff', float('inf'), 0)):
+            with self.assertRaises(ValueError):
+                compare(z, bad, 1, 2)
+
+
+if __name__ == '__main__':
+    unittest.main()
