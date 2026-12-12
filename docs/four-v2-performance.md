@@ -17,6 +17,10 @@ Both usable for timing; no loader failures. One module batch reached 339.570 ns/
 - `sample`: restricted. Could not examine the running engine process during its 20 s hold. No privilege escalation attempted.
 - Running Rack: no `Rack` PID visible via `pgrep -x Rack`. Attachment, FourV2 attribution and module meter unverified, not confirmed denied.
 
+## External confirmation (1695b1c)
+
+The same build outside the sandbox (Xcode 27.2, 27B52) produced median 278.600 ns/frame and digest `7e014e54` in all nine batches. `sample` resolved `batch(int)` and `four_v2::engine_process` with source lines. Time Profiler saved a trace despite a nonzero recording status. Both TOC and time-profile exports below succeeded inside the sandbox (exit 0); 9,999 rows, with both workload symbols resolved. Check saved traces before interpreting record status. External capture and local analysis are usable. Rack attachment remains independent and unverified.
+
 ## Manual feasibility check
 
 Use the revision introducing this document, from the repository root. No elevated privileges or sandbox changes. In a normal terminal:
@@ -56,4 +60,4 @@ xcrun xctrace record --template 'Time Profiler' --attach "$rack_pid" --time-limi
 xcrun xctrace export --input "$out/rack.trace" --toc > "$out/rack-toc.xml"
 ```
 
-Return environment, errors, available templates, relevant TOC tables, sample counts and symbolised benchmark/Rack stack excerpts (batch, engine_process, FourV2::process or inlined DSP). Note whether the Rack module CPU meter is available. Keep raw traces and unrelated process data local. If blocked, report the error and skip dependent exports. Verify external evidence before relying on it. Neither profiler yielded samples locally; review required before proceeding.
+Return environment, errors, available templates, relevant TOC tables, sample counts and symbolised benchmark/Rack stack excerpts (batch, engine_process, FourV2::process or inlined DSP). Note whether the Rack module CPU meter is available. Keep raw traces and unrelated process data local. If blocked, report the error and skip dependent exports. Verify external evidence before relying on it. External captures are required for subsequent profiling.
