@@ -718,6 +718,29 @@ struct FourV2PanelLabels : Widget {
     }
 };
 
+static int fourV2AlgorithmIndex(FourV2* module)
+{
+    return four_v2::algorithm_index(
+        module ? module->params[FourV2::ALGORITHM_PARAM].getValue() : 1.f);
+}
+
+static void setFourV2AlgorithmWithHistory(FourV2* module, size_t index)
+{
+    auto* quantity = module->getParamQuantity(FourV2::ALGORITHM_PARAM);
+    const float oldValue = quantity->getValue();
+    const float newValue = index + 1;
+    if (oldValue == newValue)
+        return;
+
+    quantity->setValue(newValue);
+    auto* action = new history::ParamChange;
+    action->moduleId = module->id;
+    action->paramId = FourV2::ALGORITHM_PARAM;
+    action->oldValue = oldValue;
+    action->newValue = newValue;
+    APP->history->push(action);
+}
+
 struct AlgorithmRoutingDisplay : Widget {
     FourV2* module = nullptr;
 
@@ -751,8 +774,7 @@ struct AlgorithmRoutingDisplay : Widget {
         const float nodeStroke = mm2px(ROUTING_NODE_STROKE_WIDTH);
         const float nodeRadius = mm2px(ROUTING_NODE_RADIUS);
 
-        const int algorithmIndex = four_v2::algorithm_index(
-            module ? module->params[FourV2::ALGORITHM_PARAM].getValue() : 1.f);
+        const int algorithmIndex = fourV2AlgorithmIndex(module);
         const four_v2::Algorithm& algorithm =
             four_v2::ALGORITHMS[algorithmIndex];
         const four_v2::RoutingLayout routing = four_v2::make_routing_layout(
@@ -1001,6 +1023,12 @@ struct FourV2Widget : ModuleWidget {
         if (!four)
             return;
         menu->addChild(new MenuSeparator);
+        std::vector<std::string> algorithms;
+        for (int number = 1; number <= four_v2::ALGORITHM_COUNT; ++number)
+            algorithms.push_back(std::to_string(number));
+        menu->addChild(createIndexSubmenuItem("Algorithm", algorithms,
+            [four]() { return fourV2AlgorithmIndex(four); },
+            [four](size_t index) { setFourV2AlgorithmWithHistory(four, index); }));
         menu->addChild(createSubmenuItem("Modulation mode", "", [four](Menu* submenu) {
             submenu->addChild(createCheckMenuItem("Additive", "", [four]() {
                 return four->getModulationMode() == four_v2::ADDITIVE_MODULATION;

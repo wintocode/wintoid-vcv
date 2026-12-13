@@ -386,6 +386,32 @@ static void additive_silence_and_zero_cv_audio()
     std::puts("PASS: inactive envelope silence, active envelope sound, zero-CV depth/cable audio identity and audio-rate CV");
 }
 
+static void algorithm_menu_history()
+{
+    auto m = makeModule();
+    APP->engine->addModule(m.get());
+    APP->history->clear();
+    auto check = [&](int number) {
+        CHECK(m->params[FourV2::ALGORITHM_PARAM].getValue() == number);
+        CHECK(fourV2AlgorithmIndex(m.get()) == number - 1);
+    };
+    for (int number = 1; number <= 16; ++number) {
+        setFourV2AlgorithmWithHistory(m.get(), number - 1);
+        check(number);
+        setFourV2AlgorithmWithHistory(m.get(), number - 1);
+        CHECK(APP->history->actions.size() == size_t(number - 1));
+        if (number > 1) {
+            APP->history->undo();
+            check(number - 1);
+            APP->history->redo();
+            check(number);
+        }
+    }
+    APP->engine->removeModule(m.get());
+    APP->history->clear();
+    std::puts("PASS: algorithm numbering, shared diagram/menu index, no-op and Rack undo/redo");
+}
+
 static void mode_only_history()
 {
     using namespace four_v2;
@@ -597,6 +623,7 @@ int main()
     legacy_sample_equivalence();
     composed_parameters();
     additive_silence_and_zero_cv_audio();
+    algorithm_menu_history();
     mode_only_history();
     numeric_quantity_extremes_with_fine();
     fixed_note_quantities_match_numeric_entry();
