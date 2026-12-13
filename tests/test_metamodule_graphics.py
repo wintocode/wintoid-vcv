@@ -132,7 +132,10 @@ class MetaModuleGraphicsTest(unittest.TestCase):
         routing = extract_struct(
             self.sources["FourV2"], "struct AlgorithmRoutingDisplay")
         self.assertIn("four_v2::ALGORITHMS", routing)
-        self.assertIn("four_v2::algorithm_index", routing)
+        self.assertIn("fourV2AlgorithmIndex(module)", routing)
+        index_helper = extract_struct(self.sources["FourV2"], "static int fourV2AlgorithmIndex")
+        self.assertIn("four_v2::algorithm_index", index_helper)
+        self.assertIn("params[FourV2::ALGORITHM_PARAM].getValue()", index_helper)
         self.assertIn("inset_extent", routing)
 
         frequency = extract_struct(
