@@ -1,8 +1,20 @@
-# wintoid 2.4.0 — release candidate verification
+# wintoid 2.4.0 — release verification
 
-**Feature freeze.** The [changelog](../CHANGELOG.md) and [manual](../README.md#fourv2)
-describe the Rack changes. Feature-level UI acceptance is not release sign-off.
-No further optimisation or modulation range visualisation is planned.
+**Accepted for final release.** FourV2 2.4.0 passed musical evaluation after
+feature-level Rack testing. The accepted candidate is the final build target;
+there are no further production changes. See the [changelog](../CHANGELOG.md)
+and [manual](../README.md#fourv2). Acceptance does not imply every diagnostic
+comparison below was performed.
+
+## Final local checks
+
+- [x] Musical evaluation and release acceptance.
+- [x] macOS arm64: full regression suite and Rack-linked tests, including
+  compatibility, selection history and menu dismissal.
+- [x] [Sonic regression](four-v2-sonic.md): 54 bitwise matches against `e92e854`
+  (18 engine, 36 module), three audio/history transition matches and 6,144
+  matching prepared PM values. These are local renders, not listening results
+  or tests of other platforms.
 
 ## Compatibility and regression checks
 
@@ -26,14 +38,13 @@ profile. Check the embedded manifest, not just the archive name.
   independence, Initialize and Rack's separate Randomize history. Neither
   command changes the mode or selection.
 
-## Still open
+## Follow-up checks not certified by release acceptance
 
-- [ ] **Musical evaluation and listening.** Cold-launch the candidate, confirm
-  its version and normal-profile browser visibility after sync. Compare older
-  Legacy patches with the original when available. Check resting envelopes,
-  Warp sweeps across waveform boundaries at slow and audio rates, feedback,
-  routing transitions and polyphonic patches in both modes. Numerical matches
-  do not replace listening.
+- [ ] **Normal-profile discovery.** Confirm installed version and browser
+  visibility after a cold launch, Library sync and whitelist check.
+- [ ] **Targeted listening comparisons.** No separate results recorded for
+  historical Legacy patch A/B, resting envelopes, slow and audio-rate Warp
+  sweeps, feedback, routing transitions or polyphony in both modes.
 - [ ] **Desktop performance.** Follow the [simultaneous Rack Pro protocol](four-v2-evidence/rack/README.md#outstanding-desktop-check).
   Verify both builds and advancing meters. The [measured headless comparison](four-v2-performance.md#simultaneous-rack-engine-comparison)
   is original `e92e854` versus retained `7ffcf22`, not a fresh candidate run.
@@ -41,8 +52,7 @@ profile. Check the embedded manifest, not just the archive name.
 - [ ] **Cross-platform verification.** Repeat [matched reference and candidate checks](four-v2-sonic.md#fresh-verification-on-each-target)
   on each supported target, including Windows (actual packaged DLL) and Linux.
   Check both modes and compare exact audio bits on the same target/toolchain.
-  MetaModule remains separate and unverified; it needs real hardware validation
-  before any compatibility claim.
+  MetaModule is a separate project, not a requirement for this Rack release.
 
 Historical plans, fixtures and [modulation verification](four-v2-modulation-verification.md)
 retain their original development versions. Do not relabel their results as

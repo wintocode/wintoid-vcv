@@ -7,7 +7,7 @@ architectural refactoring. Promote an item to a design specification under
 `docs/superpowers/specs/` only after discussion and approval; approve that
 design before preparing an implementation plan.
 
-## 2.4.0 feature freeze
+## 2.4.0 release scope
 
 FourV2's [Additive and Legacy modes](superpowers/specs/2026-12-11-four-v2-modulation-design.md),
 Fixed note entry, Algorithm menu and selective randomisation are implemented
@@ -15,9 +15,10 @@ and accepted in Rack. This includes All operators, mixed indicators and menus
 that stay open during edits. See the [manual](../README.md#fourv2).
 
 Optimisation is closed and modulation range visualisation has been dropped.
-[Release candidate verification](release-candidate-2.4.0.md) remains open:
-listening, simultaneous desktop performance and cross-platform checks are not
-complete. These checks do not authorise further optimisation.
+The candidate passed musical evaluation and was accepted for final release.
+[Release verification](release-candidate-2.4.0.md) distinguishes that acceptance
+from targeted listening comparisons, simultaneous desktop measurement and
+cross-platform checks still outstanding. No further optimisation is authorised.
 
 MetaModule integration and companion modules remain separate longer-term
 projects. Keep the workstreams separate. Acceptance of one does not authorize
@@ -55,7 +56,8 @@ historical, not outstanding tasks.
 See the [cumulative Rack engine comparison](four-v2-performance.md#simultaneous-rack-engine-comparison).
 Keep the [sonic and adversarial checks](four-v2-sonic.md) and benchmarks.
 [Sharing operator reads](four-v2-control-reads.md) and the [zero-feedback
-bypass](four-v2-feedback.md) were rejected. Listening remains required.
+bypass](four-v2-feedback.md) were rejected. Specific A/B listening results
+remain unrecorded.
 Phase-increment caching is deferred. No further optimisation is planned.
 The original scope below records constraints and hypotheses, not open tasks.
 

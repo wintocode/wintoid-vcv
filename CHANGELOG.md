@@ -1,6 +1,6 @@
 # wintoid changelog
 
-## 2.4.0 — release candidate (unreleased)
+## 2.4.0
 
 ### FourV2
 
