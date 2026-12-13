@@ -22,8 +22,18 @@ or refer to private correspondence or unpublished communications.
 ## Installing changes into VCV Rack
 
 After any plugin source, panel, or `res/` asset change, building the local
-`plugin.dylib` is not enough for VCV Rack to see it. Run the install target
-from the repository root after the build:
+`plugin.dylib` is not enough for VCV Rack to see it. The nono sandbox cannot
+access Rack's normal plugin directory. Do not change filesystem permissions
+or sandbox restrictions. Use an isolated profile for automated installation
+and testing where appropriate. Report isolated results separately from normal
+profile installation and verification.
+
+### Normal profile — user installation outside nono
+
+From the repository root inside nono, run `make && make dist` to build and
+package the plugin. Report the package path in `dist/`. Do not run the default
+install target inside nono. Instead, give the user this command to run from
+the repository root in a terminal outside the sandbox:
 
 ```sh
 make install
@@ -35,7 +45,7 @@ the current `wintoid-<version>-mac-arm64.vcvplugin` package was placed in
 `/Users/simon/Library/Application Support/Rack2/plugins-mac-arm64` and that
 Rack has unpacked it over the installed `wintoid` plugin.
 
-Before declaring a module-browser check successful, verify Rack's local module
+Before declaring a normal-profile browser check successful, verify Rack's local module
 whitelist. A whitelist entry overrides the plugin manifest for browser
 visibility: the visible V2 models must be listed, while the deprecated V1
 models remain hidden by their manifest metadata. Run this after the fresh Rack
@@ -77,14 +87,16 @@ mv "$wintoid_rack_temp" "$wintoid_rack_settings"
 This is a local workaround for stale server metadata, not a replacement for
 updating the VCV Library registration. Re-enable `autoCheckUpdates` only after
 the Library metadata includes all three V2 models, then rerun the whitelist
-check after a fresh Rack launch. If maintaining the normal profile is not
-appropriate, use an isolated Rack development profile for local browser
-verification instead:
+check after a fresh Rack launch.
+
+### Isolated profile — automated installation and testing inside nono
+
+From the repository root, override `PLUGINS_DIR` to install into a temporary
+profile. For Rack verification, launch that profile in development mode:
 
 ```sh
-wintoid_rack_dev_dir="$(mktemp -d /private/tmp/wintoid-rack-dev.XXXXXX)"
-mkdir -p "$wintoid_rack_dev_dir/plugins"
-cp dist/wintoid-*.vcvplugin "$wintoid_rack_dev_dir/plugins/"
+wintoid_rack_dev_dir="$(mktemp -d /private/tmp/wintoid-rack-dev.XXXXXX)" &&
+make install PLUGINS_DIR="$wintoid_rack_dev_dir/plugins" &&
 (
   cd "$wintoid_rack_dev_dir" || exit 1
   "/Applications/VCV Rack 2 Pro.app/Contents/MacOS/Rack" \
