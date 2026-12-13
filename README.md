@@ -129,8 +129,11 @@ The Algorithm control is numbered 1–16, matching the topology number below.
 
 Right-click FourV2 and choose **Randomisation settings**. Rack's **Randomize**
 changes only checked parameters. Use **Enable all** or **Disable all** for the
-whole module or within **General** or **OP1–OP4**. For example, disable all,
-then check only OP1's **Fine** to vary its tuning without changing **Coarse**.
+whole module or within **General**, **All operators** or **OP1–OP4**.
+For example, disable everything, then choose **All operators → Warp** to
+randomise only Warp on all four operators. A checkmark means all four are
+enabled, a dash means some, and a blank means none. Clicking a checked entry
+disables it on all four; clicking a dash or blank enables it on all four.
 Each settings edit is undoable in one step and leaves the current sound alone.
 
 Initialize and Randomize preserve these selections. They travel with each

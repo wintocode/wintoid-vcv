@@ -406,7 +406,13 @@ static void selective_randomisation()
     CHECK(enableAll && enableAll->text == "Enable all");
     CHECK(disableAll && disableAll->text == "Disable all");
     CHECK(dynamic_cast<MenuSeparator*>(*entry++));
+    std::unique_ptr<Menu> operators;
     for (int group = 0; group <= 4; ++group) {
+        if (group == 1) {
+            auto* combined = dynamic_cast<MenuItem*>(*entry++);
+            CHECK(combined && combined->text == "All operators");
+            operators.reset(combined->createChildMenu());
+        }
         const auto& ids = m->randomizationGroups[group];
         CHECK(ids.size() == (group ? 12 : 6));
         auto* heading = dynamic_cast<MenuItem*>(*entry++);
@@ -417,6 +423,15 @@ static void selective_randomisation()
             if (auto* item = dynamic_cast<MenuItem*>(widget)) items.push_back(item);
         }
         CHECK(items.size() == ids.size() + 2);
+        if (group == 1) {
+            CHECK(operators->children.size() == child->children.size());
+            auto it = operators->children.begin();
+            for (auto* widget : child->children) {
+                auto* peer = dynamic_cast<MenuItem*>(*it++);
+                auto* item = dynamic_cast<MenuItem*>(widget);
+                CHECK(item ? peer && peer->text == item->text : !peer);
+            }
+        }
         for (size_t i = 0; i < ids.size(); ++i) {
             const std::string prefix = group ? "Op " + std::to_string(group) + " " : "";
             CHECK(prefix + items[i + 2]->text == m->getParamQuantity(ids[i])->name);
@@ -433,6 +448,41 @@ static void selective_randomisation()
         for (int id : ids) CHECK(!enabled(id));
         items[0]->onAction(event::Action{});
     }
+    auto* opEnable = dynamic_cast<MenuItem*>(operators->children.front());
+    auto* opDisable = dynamic_cast<MenuItem*>(*std::next(operators->children.begin()));
+    opDisable->onAction(event::Action{});
+    for (int id : all) CHECK(enabled(id) == (id < 6));
+    APP->history->undo();
+    for (int id : all) CHECK(enabled(id));
+    setRandomization(m.get(), {FourV2::TUNE_PARAM, FourV2::OP2_WARP_PARAM}, false);
+    opEnable->onAction(event::Action{});
+    for (int id : all) CHECK(enabled(id) == (id != FourV2::TUNE_PARAM));
+    APP->history->undo();
+    CHECK(!enabled(FourV2::OP2_WARP_PARAM));
+    disableAll->onAction(event::Action{});
+    size_t row = 0;
+    for (auto* widget : operators->children) {
+        auto* item = dynamic_cast<AllOperatorsRandomizationItem*>(widget);
+        if (!item) continue;
+        const int base = m->randomizationGroups[1][row++];
+        CHECK(item->marker().empty());
+        item->onAction(event::Action{});
+        for (int id : all) CHECK(enabled(id) == (id >= base && id < base + 4));
+        CHECK(item->marker() == CHECKMARK_STRING);
+        item->onAction(event::Action{});
+        for (int id : all) CHECK(!enabled(id));
+        setRandomization(m.get(), {base + 1, base + 3}, true);
+        CHECK(item->marker() == "–");
+        item->onAction(event::Action{});
+        CHECK(item->marker() == CHECKMARK_STRING);
+        APP->history->undo();
+        for (int id : all) CHECK(enabled(id) == (id == base + 1 || id == base + 3));
+        APP->history->redo();
+        CHECK(item->marker() == CHECKMARK_STRING);
+        item->onAction(event::Action{});
+    }
+    CHECK(row == 12);
+    enableAll->onAction(event::Action{});
     APP->history->clear();
     disableAll->onAction(event::Action{});
     disableAll->onAction(event::Action{});

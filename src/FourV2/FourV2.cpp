@@ -1107,26 +1107,88 @@ static void addRandomizationActions(Menu* menu, FourV2* four, const std::vector<
     menu->addChild(new MenuSeparator);
 }
 
+// Rack draws the standard menu item; only its live right-hand text is tri-state.
+struct AllOperatorsRandomizationItem : MenuItem {
+    FourV2* four;
+    std::vector<int> ids;
+
+    size_t enabledCount() const
+    {
+        size_t enabled = 0;
+        for (int id : ids)
+            enabled += four->getParamQuantity(id)->randomizeEnabled;
+        return enabled;
+    }
+
+    std::string marker() const
+    {
+        const size_t enabled = enabledCount();
+        return enabled == 0 ? "" : enabled == ids.size() ? CHECKMARK_STRING : "–";
+    }
+
+    void step() override
+    {
+        rightText = marker();
+        MenuItem::step();
+    }
+
+    void onAction(const event::Action&) override
+    {
+        setRandomization(four, ids, enabledCount() != ids.size());
+    }
+};
+
+static void addRandomizationGroup(Menu* menu, FourV2* four, int group, bool combined = false)
+{
+    const auto& ids = four->randomizationGroups[group];
+    if (combined) {
+        std::vector<int> operators;
+        for (int op = 1; op <= four_v2::OPERATOR_COUNT; ++op) {
+            const auto& members = four->randomizationGroups[op];
+            operators.insert(operators.end(), members.begin(), members.end());
+        }
+        addRandomizationActions(menu, four, operators);
+    } else {
+        addRandomizationActions(menu, four, ids);
+    }
+    for (int id : ids) {
+        if (group && (id == FourV2::OP1_OUTPUT_PARAM + group - 1
+            || id == FourV2::OP1_OUTPUT_CV_ATTEN_PARAM + group - 1))
+            menu->addChild(new MenuSeparator);
+        auto* quantity = four->getParamQuantity(id);
+        const auto label = group ? quantity->name.substr(5) : quantity->name; // Strip "Op N ".
+        if (combined) {
+            auto* item = createMenuItem<AllOperatorsRandomizationItem>(label);
+            item->four = four;
+            // Each parameter family has consecutive OP1–OP4 IDs. Only include eligible IDs.
+            for (int op = 0; op < four_v2::OPERATOR_COUNT; ++op) {
+                const auto& members = four->randomizationGroups[op + 1];
+                if (std::find(members.begin(), members.end(), id + op) != members.end())
+                    item->ids.push_back(id + op);
+            }
+            menu->addChild(item);
+        } else {
+            menu->addChild(createCheckMenuItem(label, "", [quantity]() {
+                return quantity->randomizeEnabled;
+            }, [four, id, quantity]() {
+                setRandomization(four, {id}, !quantity->randomizeEnabled);
+            }));
+        }
+    }
+}
+
 static void addRandomizationSettings(Menu* menu, FourV2* four)
 {
     addRandomizationActions(menu, four, four->randomizable);
-    for (int group = 0; group <= four_v2::OPERATOR_COUNT; ++group) {
-        const std::string name = group ? "OP" + std::to_string(group) : "General";
-        menu->addChild(createSubmenuItem(name, "", [four, group](Menu* submenu) {
-            const auto& ids = four->randomizationGroups[group];
-            addRandomizationActions(submenu, four, ids);
-            for (int id : ids) {
-                if (group && (id == FourV2::OP1_OUTPUT_PARAM + group - 1
-                    || id == FourV2::OP1_OUTPUT_CV_ATTEN_PARAM + group - 1))
-                    submenu->addChild(new MenuSeparator);
-                auto* quantity = four->getParamQuantity(id);
-                const auto label = group ? quantity->name.substr(5) : quantity->name; // Strip "Op N ".
-                submenu->addChild(createCheckMenuItem(label, "", [quantity]() {
-                    return quantity->randomizeEnabled;
-                }, [four, id, quantity]() {
-                    setRandomization(four, {id}, !quantity->randomizeEnabled);
-                }));
-            }
+    menu->addChild(createSubmenuItem("General", "", [four](Menu* submenu) {
+        addRandomizationGroup(submenu, four, 0);
+    }));
+    menu->addChild(createSubmenuItem("All operators", "", [four](Menu* submenu) {
+        addRandomizationGroup(submenu, four, 1, true);
+    }));
+    for (int group = 1; group <= four_v2::OPERATOR_COUNT; ++group) {
+        menu->addChild(createSubmenuItem("OP" + std::to_string(group), "", [four, group](Menu* submenu) {
+            addRandomizationGroup(submenu, four, group);
         }));
     }
 }
