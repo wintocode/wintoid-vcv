@@ -160,12 +160,35 @@ struct FourV2 : Module {
         modulationMode.store(mode, std::memory_order_relaxed);
     }
 
+    // Fixed membership only. Rack's quantities own the live checkmarks.
+    std::vector<int> randomizationGroups[1 + four_v2::OPERATOR_COUNT];
+    std::vector<int> randomizable;
+
+    void registerRandomizationGroup(int group, std::initializer_list<int> ids)
+    {
+        for (int id : ids) {
+            if (getParamQuantity(id)->randomizeEnabled) {
+                randomizationGroups[group].push_back(id);
+                randomizable.push_back(id);
+            }
+        }
+    }
+
     json_t* dataToJson() override
     {
         json_t* data = json_object();
         json_object_set_new(data, "modulationMode", json_string(
             getModulationMode() == four_v2::ADDITIVE_MODULATION
                 ? "additive" : "legacy"));
+        json_t* disabled = json_array();
+        for (int id : randomizable) {
+            if (!getParamQuantity(id)->randomizeEnabled)
+                json_array_append_new(disabled, json_integer(id));
+        }
+        if (json_array_size(disabled))
+            json_object_set_new(data, "randomizationDisabled", disabled);
+        else
+            json_decref(disabled);
         return data;
     }
 
@@ -181,6 +204,19 @@ struct FourV2 : Module {
             ? four_v2::ADDITIVE_MODULATION : four_v2::LEGACY_MODULATION;
         Module::fromJson(root);
         setModulationMode(mode);
+
+        // A preset with no data must also clear the previous selection.
+        for (int id : randomizable)
+            getParamQuantity(id)->randomizeEnabled = true;
+        json_t* disabled = json_object_get(data, "randomizationDisabled");
+        for (size_t i = 0; i < json_array_size(disabled); ++i) {
+            json_t* item = json_array_get(disabled, i);
+            if (!json_is_integer(item))
+                continue;
+            const auto id = json_integer_value(item);
+            if (std::find(randomizable.begin(), randomizable.end(), id) != randomizable.end())
+                getParamQuantity(id)->randomizeEnabled = false;
+        }
     }
 
     four_v2::EngineState engineStates[wintoid::polyphony::MAX_CHANNELS];
@@ -237,6 +273,8 @@ struct FourV2 : Module {
         configParam(PM_DEPTH_CV_ATTEN_PARAM, -1.f, 1.f, 0.f, "PM Depth CV Attenuverter", "%", 0.f, 100.f);
         configParam(MASTER_PARAM, 0.f, 1.f, 1.f, "Master", "%", 0.f, 100.f);
         configParam(EXT_PM_ATTEN_PARAM, 0.f, 1.f, 0.f, "External PM Attenuator", "%", 0.f, 100.f);
+        registerRandomizationGroup(0, {ALGORITHM_PARAM, TUNE_PARAM, PM_DEPTH_PARAM,
+            PM_DEPTH_CV_ATTEN_PARAM, MASTER_PARAM, EXT_PM_ATTEN_PARAM});
 
         const int coarse_ids[] = {
             OP1_COARSE_PARAM, OP2_COARSE_PARAM,
@@ -326,6 +364,10 @@ struct FourV2 : Module {
                         name + " Fold CV Attenuverter", "%", 0.f, 100.f);
             configParam(feedback_cv_atten_ids[op], -1.f, 1.f, 0.f,
                         name + " Feedback CV Attenuverter", "%", 0.f, 100.f);
+            registerRandomizationGroup(op + 1, {freq_mode_ids[op], coarse_ids[op],
+                fine_ids[op], output_ids[op], warp_ids[op], fold_ids[op],
+                fold_type_ids[op], feedback_ids[op], output_cv_atten_ids[op],
+                warp_cv_atten_ids[op], fold_cv_atten_ids[op], feedback_cv_atten_ids[op]});
         }
 
         configInput(VOCT_INPUT,
@@ -1016,6 +1058,79 @@ struct OperatorFrequencyDisplay : Widget {
     }
 };
 
+struct FourV2RandomizationChange : history::ModuleAction {
+    std::vector<int> changed;
+    bool enabled;
+
+    void apply(bool value)
+    {
+        auto* four = dynamic_cast<FourV2*>(APP->engine->getModule(moduleId));
+        if (four) {
+            for (int id : changed)
+                four->getParamQuantity(id)->randomizeEnabled = value;
+        }
+    }
+
+    void undo() override { apply(!enabled); }
+    void redo() override { apply(enabled); }
+};
+
+static void setRandomization(FourV2* four, const std::vector<int>& ids, bool enabled)
+{
+    // Only changed flags need recording: their prior value is always !enabled.
+    std::vector<int> changed;
+    for (int id : ids) {
+        auto* quantity = four->getParamQuantity(id);
+        if (quantity->randomizeEnabled != enabled) {
+            changed.push_back(id);
+            quantity->randomizeEnabled = enabled;
+        }
+    }
+    if (changed.empty())
+        return;
+    auto* action = new FourV2RandomizationChange;
+    action->name = "change randomisation settings";
+    action->moduleId = four->id;
+    action->changed = std::move(changed);
+    action->enabled = enabled;
+    APP->history->push(action);
+}
+
+static void addRandomizationActions(Menu* menu, FourV2* four, const std::vector<int>& ids)
+{
+    menu->addChild(createMenuItem("Enable all", "", [four, ids]() {
+        setRandomization(four, ids, true);
+    }));
+    menu->addChild(createMenuItem("Disable all", "", [four, ids]() {
+        setRandomization(four, ids, false);
+    }));
+    menu->addChild(new MenuSeparator);
+}
+
+static void addRandomizationSettings(Menu* menu, FourV2* four)
+{
+    addRandomizationActions(menu, four, four->randomizable);
+    for (int group = 0; group <= four_v2::OPERATOR_COUNT; ++group) {
+        const std::string name = group ? "OP" + std::to_string(group) : "General";
+        menu->addChild(createSubmenuItem(name, "", [four, group](Menu* submenu) {
+            const auto& ids = four->randomizationGroups[group];
+            addRandomizationActions(submenu, four, ids);
+            for (int id : ids) {
+                if (group && (id == FourV2::OP1_OUTPUT_PARAM + group - 1
+                    || id == FourV2::OP1_OUTPUT_CV_ATTEN_PARAM + group - 1))
+                    submenu->addChild(new MenuSeparator);
+                auto* quantity = four->getParamQuantity(id);
+                const auto label = group ? quantity->name.substr(5) : quantity->name; // Strip "Op N ".
+                submenu->addChild(createCheckMenuItem(label, "", [quantity]() {
+                    return quantity->randomizeEnabled;
+                }, [four, id, quantity]() {
+                    setRandomization(four, {id}, !quantity->randomizeEnabled);
+                }));
+            }
+        }));
+    }
+}
+
 struct FourV2Widget : ModuleWidget {
     void appendContextMenu(Menu* menu) override
     {
@@ -1040,6 +1155,9 @@ struct FourV2Widget : ModuleWidget {
             }, [four]() {
                 setFourV2ModulationModeWithHistory(four, four_v2::LEGACY_MODULATION);
             }));
+        }));
+        menu->addChild(createSubmenuItem("Randomisation settings", "", [four](Menu* submenu) {
+            addRandomizationSettings(submenu, four);
         }));
     }
 

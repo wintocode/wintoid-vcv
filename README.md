@@ -125,13 +125,24 @@ The Algorithm control is numbered 1–16, matching the topology number below.
   shorter polyphonic CV inputs broadcast lane 0 to the additional lanes; this
   applies to PM Depth, External PM, and every operator CV row.
 
+#### Selective randomisation
+
+Right-click FourV2 and choose **Randomisation settings**. Rack's **Randomize**
+changes only checked parameters. Use **Enable all** or **Disable all** for the
+whole module or within **General** or **OP1–OP4**. For example, disable all,
+then check only OP1's **Fine** to vary its tuning without changing **Coarse**.
+Each settings edit is undoable in one step and leaves the current sound alone.
+
+Initialize and Randomize preserve these selections. They travel with each
+module in patches, presets and duplicates. Loading an older patch or preset
+without settings restores the original behaviour: all 54 parameters enabled.
+
 #### Patch compatibility
 
 Right-click FourV2 and choose **Modulation mode → Additive / Legacy** to inspect
 or explicitly change its mode. Changing mode can change the sound immediately;
 it is undoable and does not reset oscillator phases or change knob positions.
-Initialize and Randomize preserve the mode; their ordinary parameter behavior
-is unchanged.
+Initialize and Randomize preserve the mode.
 
 Existing FourV2 patches and presets without a saved mode load as **Legacy**,
 including old user default presets applied when inserting a module. Factory-new

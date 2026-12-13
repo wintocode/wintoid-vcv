@@ -1,4 +1,4 @@
-// Focused Rack-linked regression executable; no window or widget construction.
+// Focused Rack-linked regression executable; no window or module panel required.
 #include <rack.hpp>
 #include <cstdio>
 #include <cstdlib>
@@ -386,6 +386,137 @@ static void additive_silence_and_zero_cv_audio()
     std::puts("PASS: inactive envelope silence, active envelope sound, zero-CV depth/cable audio identity and audio-rate CV");
 }
 
+static void selective_randomisation()
+{
+    auto m = makeModule();
+    APP->engine->addModule(m.get());
+    APP->history->clear();
+    auto enabled = [&](int id) { return m->getParamQuantity(id)->randomizeEnabled; };
+    const auto& all = m->randomizable;
+    CHECK(all.size() == 54);
+    for (int id = 0; id < FourV2::PARAMS_LEN; ++id) {
+        CHECK(enabled(id));
+        CHECK(std::count(all.begin(), all.end(), id) == 1);
+    }
+    Menu settings;
+    addRandomizationSettings(&settings, m.get());
+    auto entry = settings.children.begin();
+    auto* enableAll = dynamic_cast<MenuItem*>(*entry++);
+    auto* disableAll = dynamic_cast<MenuItem*>(*entry++);
+    CHECK(enableAll && enableAll->text == "Enable all");
+    CHECK(disableAll && disableAll->text == "Disable all");
+    CHECK(dynamic_cast<MenuSeparator*>(*entry++));
+    for (int group = 0; group <= 4; ++group) {
+        const auto& ids = m->randomizationGroups[group];
+        CHECK(ids.size() == (group ? 12 : 6));
+        auto* heading = dynamic_cast<MenuItem*>(*entry++);
+        CHECK(heading && heading->text == (group ? "OP" + std::to_string(group) : "General"));
+        std::unique_ptr<Menu> child(heading->createChildMenu());
+        std::vector<MenuItem*> items;
+        for (auto* widget : child->children) {
+            if (auto* item = dynamic_cast<MenuItem*>(widget)) items.push_back(item);
+        }
+        CHECK(items.size() == ids.size() + 2);
+        for (size_t i = 0; i < ids.size(); ++i) {
+            const std::string prefix = group ? "Op " + std::to_string(group) + " " : "";
+            CHECK(prefix + items[i + 2]->text == m->getParamQuantity(ids[i])->name);
+            items[i + 2]->onAction(event::Action{});
+            CHECK(!enabled(ids[i]));
+            APP->history->undo();
+        }
+        items[1]->onAction(event::Action{});
+        for (int id : all)
+            CHECK(enabled(id) != (id < 6 ? group == 0 : group == 1 + (id - 6) % 4));
+        APP->history->undo();
+        for (int id : all) CHECK(enabled(id));
+        APP->history->redo();
+        for (int id : ids) CHECK(!enabled(id));
+        items[0]->onAction(event::Action{});
+    }
+    APP->history->clear();
+    disableAll->onAction(event::Action{});
+    disableAll->onAction(event::Action{});
+    CHECK(APP->history->actions.size() == 1);
+    APP->engine->resetModule(m.get());
+    float before[FourV2::PARAMS_LEN];
+    for (int id : all) before[id] = m->params[id].getValue();
+    APP->engine->randomizeModule(m.get());
+    for (int id : all) {
+        CHECK(!enabled(id));
+        CHECK(before[id] == m->params[id].getValue());
+    }
+    enableAll->onAction(event::Action{});
+    CHECK(APP->history->actions.size() == 2);
+    APP->history->undo();
+    for (int id : all) CHECK(!enabled(id));
+    APP->history->undo();
+    for (int id : all) CHECK(enabled(id));
+    APP->history->redo();
+    for (int id : all) CHECK(!enabled(id));
+
+    // Exercise each checkmark in isolation, including Coarse versus Fine.
+    for (int target : all) {
+        setRandomization(m.get(), {target}, true);
+        bool changed = false;
+        for (int i = 0; i < 32; ++i) {
+            APP->engine->randomizeModule(m.get());
+            for (int id : all) {
+                CHECK(enabled(id) == (id == target));
+                if (id != target) CHECK(before[id] == m->params[id].getValue());
+            }
+            changed |= before[target] != m->params[target].getValue();
+        }
+        CHECK(changed);
+        before[target] = m->params[target].getValue();
+        APP->history->undo();
+        CHECK(!enabled(target));
+        CHECK(before[target] == m->params[target].getValue());
+    }
+    setRandomization(m.get(), {FourV2::OP1_FINE_PARAM}, true);
+    enableAll->onAction(event::Action{});
+    APP->history->undo();
+    for (int id : all) CHECK(enabled(id) == (id == FourV2::OP1_FINE_PARAM));
+    // Mirror ModuleWidget::randomizeAction using Rack's actual snapshot history.
+    auto* action = new history::ModuleChange;
+    action->moduleId = m->id;
+    action->oldModuleJ = APP->engine->moduleToJson(m.get());
+    APP->engine->randomizeModule(m.get());
+    action->newModuleJ = APP->engine->moduleToJson(m.get());
+    APP->history->push(action);
+    const float fine = m->params[FourV2::OP1_FINE_PARAM].getValue();
+    APP->history->undo();
+    for (int id : all) {
+        CHECK(enabled(id) == (id == FourV2::OP1_FINE_PARAM));
+        CHECK(m->params[id].getValue() == before[id]);
+    }
+    APP->history->redo();
+    for (int id : all) {
+        CHECK(enabled(id) == (id == FourV2::OP1_FINE_PARAM));
+        CHECK(m->params[id].getValue() == (enabled(id) ? fine : before[id]));
+    }
+    Json saved(APP->engine->moduleToJson(m.get()));
+    Module::jsonStripIds(saved.p);
+    auto clone = makeModule();
+    clone->fromJson(saved.p);
+    for (int id : all) CHECK(clone->getParamQuantity(id)->randomizeEnabled == enabled(id));
+    auto* data = json_object_get(saved.p, "data");
+    CHECK(json_array_size(json_object_get(data, "randomizationDisabled")) == 53);
+    json_object_set_new(data, "randomizationDisabled", json_pack("[iiis]", -1, 999, 1, "2"));
+    clone->fromJson(saved.p);
+    for (int id : all) CHECK(clone->getParamQuantity(id)->randomizeEnabled == (id != 1));
+    json_object_set_new(data, "randomizationDisabled", json_true());
+    for (int i = 0; i < 3; ++i) {
+        setRandomization(m.get(), all, false);
+        if (i == 1) json_object_del(data, "randomizationDisabled");
+        if (i == 2) json_object_del(saved.p, "data");
+        APP->engine->moduleFromJson(m.get(), saved.p);
+        for (int id : all) CHECK(enabled(id));
+    }
+    APP->history->clear();
+    APP->engine->removeModule(m.get());
+    std::puts("PASS: selective randomisation, Initialize, history, clone and legacy restores");
+}
+
 static void algorithm_menu_history()
 {
     auto m = makeModule();
@@ -608,6 +739,7 @@ int main()
     rack::contextSet(&context);
     context.engine = new rack::engine::Engine;
     context.history = new rack::history::State;
+    context.event = new rack::widget::EventState; // Menu teardown finalizes child widgets.
     rack::Plugin plugin;
     plugin.slug = "wintoid";
     plugin.version = "2.3.3";
@@ -623,6 +755,7 @@ int main()
     legacy_sample_equivalence();
     composed_parameters();
     additive_silence_and_zero_cv_audio();
+    selective_randomisation();
     algorithm_menu_history();
     mode_only_history();
     numeric_quantity_extremes_with_fine();
