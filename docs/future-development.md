@@ -18,8 +18,6 @@ The agreed development order is:
 1. Additive modulation and Legacy compatibility, including user acceptance in Rack.
 2. Fixed-frequency musical note entry.
 3. Performance profiling and optimisation (closed; listening deferred).
-4. Visual modulation feedback, subject to performance findings and separate
-   design approval; it may be simplified, deferred or abandoned.
 
 MetaModule integration and companion modules remain separate longer-term
 projects. Keep the workstreams separate. Acceptance of one does not authorize
@@ -120,68 +118,10 @@ and report platform coverage honestly. Eventual MetaModule resource constraints
 are worth remembering, but MetaModule-specific investigation, testing and
 optimisation remain separate work.
 
-### Relationship to visualization
+## Dropped: FourV2 modulation range visualisation
 
-Use this pass to establish whether the core oscillator is reasonably efficient
-before adding visual-feedback processing. Retain its measured baseline for
-later comparisons. Review findings before deciding whether to proceed with,
-simplify, defer or abandon visualization; the earlier concept is not a promise
-to implement it.
-
-## Deferred exploration: visual modulation feedback
-
-**Status:** promising direction, not a final visual design or approved build.
-No visualization code, prototype, counters, statistics, publication buffers,
-or other supporting DSP infrastructure belongs in the immediate project.
-
-### Purpose and candidate presentation
-
-Make actual parameter excursion and boundary clipping visible without
-altering modulation. Keep the physical knob pointer at the base value;
-explore a restrained illuminated minimum-to-maximum arc, with a small marker
-for a static value and distinct lower/upper clipping marks. Colour must not
-be the sole warning cue. Evaluate clearance and clutter on the existing panel.
-
-Explore visibility only for patched inputs with nonzero modulation depth;
-0V from an active source must not hide a static effective-value indicator.
-Consider an optional display setting, including skipping statistics when off.
-
-### Candidate measurement approach
-
-- Accumulate effective minima/maxima at DSP rate, not GUI refresh rate, so
-  audio-rate modulation is represented without misleading visual aliasing.
-- Track whether the actual mode-specific value exceeds each boundary before
-  its final clamp. Reaching a boundary exactly is not clipping.
-- Aggregate across active polyphonic voices initially; document that an
-  aggregate arc can span values no single voice traverses over time.
-- Explore a short recent observation window, approximately 50–100 ms, using
-  fixed-size time buckets, plus appropriate warning hold/release behavior.
-  Publish coherent snapshots at a much lower rate, initially around 50 Hz.
-- In Legacy mode show the effective normalized excursion. Do not label
-  excursions removed by static normalization as actual parameter clipping.
-- Use audio-owned fixed-size accumulators and thread-safe, bounded UI reads.
-  No audio-thread allocation, locks, per-sample atomic publication, or
-  unnecessary work. Brink's publication approach is a reference, not a
-  request for a shared visualization framework.
-
-### Separate evaluation gates
-
-The performance investigation is complete; visualization still requires a
-separate decision and approval. If approved, reuse the measured
-core-oscillator baseline, refreshing it for the actual build/configuration
-immediately before any separately approved prototype. Do not introduce
-visualization statistics or infrastructure to establish that core baseline.
-
-If visualization proceeds, compare its incremental CPU/memory and refresh costs
-against that baseline at 17 destinations, 1, 4, 8 and 16 voices, and
-representative sample rates. Evaluate slow LFOs, envelopes, stepped signals,
-audio-rate sources and static offsets. Let the performance findings inform
-whether to simplify, defer or abandon the feature.
-
-Build a separately approved working prototype and evaluate its appearance
-and behavior in Rack before committing to a final visual design. Numerical
-statistics and functional modulation tests must remain independent of
-graphics. Any future MetaModule graphics/performance work is separate.
+Modulation range arcs, clipping indicators and their supporting DSP measurements
+are no longer planned.
 
 ## Exploratory companion module ecosystem
 
