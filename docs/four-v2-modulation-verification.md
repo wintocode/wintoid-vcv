@@ -182,6 +182,7 @@ profile for default-preset tests; do not replace an existing user default.
 | Old and explicit presets/user defaults in an isolated profile | not separately reported interactively; old module fixture restoration has automated coverage |
 | Final acceptance | passed — user explicitly accepted the modulation changes on 2026-12-11 |
 
-Acceptance closes this modulation workstream; it does not authorize starting
-follow-on implementation. Note entry, performance, visualization, MetaModule
-and companions remain separate work requiring their own authorization.
+This record covers the modulation workstream only. The 2.3.3 package numbers
+above identify development builds, not the release introducing the modes.
+See [2.4.0 candidate verification](release-candidate-2.4.0.md) for the later
+changes and outstanding checks. Modulation range visualisation was dropped.

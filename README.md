@@ -2,6 +2,8 @@
 
 VCV Rack plugin — synthesizer, filter, and CV/logic utilities.
 
+[What's new in 2.4.0](CHANGELOG.md) · [FourV2 manual](#fourv2)
+
 ## Modules
 
 ### Four
@@ -24,14 +26,16 @@ VCV Rack plugin — synthesizer, filter, and CV/logic utilities.
 ### FourV2
 Independent 4-operator phase-modulation oscillator (32HP)
 
-FourV2 is a separate module from Four. It uses 16 fixed topology slots, but its
-controls and signal flow are documented independently.
+FourV2 is a separate module from Four. **New in 2.4.0:** Additive modulation
+with Legacy compatibility, Fixed-mode note entry, direct algorithm selection,
+selective randomisation and lower CPU use in tested patches.
 
 #### Routing and frequency
 
-- **16 algorithms** — the fixed routing choices are:
-
-The Algorithm control is numbered 1–16, matching the topology number below.
+Choose one of **16 algorithms** with the panel control or right-click FourV2
+and select **Algorithm → 1–16**. The checkmark shows the current selection.
+Both methods change the same control. The diagram updates immediately, including
+when you undo or redo a change. Arrows below run from modulator to destination.
 
 | Algorithm | Phase-modulation routing | Carriers in the output mix |
 | ---: | --- | --- |
@@ -63,8 +67,10 @@ The Algorithm control is numbered 1–16, matching the topology number below.
   ratio zones. Fine tuning is in cents and applies in both modes.
 - **Fixed-frequency text entry:** right-click an operator's Coarse knob and
   edit its value using Hz (`440`, `2.5 kHz`) or musical notes (`C2`, `A4`,
-  `D#5`, `Eb5`, `C-1`). Notes use A4 = 440 Hz, accept upper/lower case,
-  surrounding whitespace and signed octaves; sharps and flats are enharmonic.
+  `D#5`, `Eb5`, `C-1`). Use a letter A–G, an optional `#` or `b` and a
+  required octave number. Notes use 12-tone equal temperament (A4 = 440 Hz).
+  Letter case, surrounding whitespace and signed octaves are accepted.
+  `D#5` and `Eb5` both give about 622.25 Hz.
   No internal spaces or note suffixes are accepted. Entry targets the resulting
   frequency while leaving Fine unchanged, just like numerical Hz entry.
   Frequencies outside the reachable range clamp at the Coarse endpoints, which
@@ -87,6 +93,14 @@ The Algorithm control is numbered 1–16, matching the topology number below.
   adds self-phase modulation for that operator.
 - Each operator keeps the Output, Warp, Fold, and Feedback knob beside its CV
   input and bipolar attenuverter in the same four-row control block.
+
+#### Modulation mode
+
+Right-click FourV2 and choose **Modulation mode → Additive** or **Legacy**.
+One choice covers all 17 destinations: PM Depth and each operator's Output,
+Warp, Fold and Feedback. It does not affect External PM or pitch. In the
+formulas, knob values span 0–1, attenuverters span −1 to +1 and CV is in volts.
+
 - **Additive modulation** is the factory default for new FourV2 modules:
   `effective = clamp(knob + (CV / 10) × attenuverter, 0, 1)`. At full positive
   depth, +5 V adds half the range and +10 V adds the complete range; negative
@@ -94,11 +108,20 @@ The Algorithm control is numbered 1–16, matching the topology number below.
   Clipping at parameter boundaries is intentional. A connected 0 V source,
   an unpatched input, or a centred attenuverter leaves the knob value unchanged.
   An inactive 0 V envelope with Output set to zero therefore gives zero level.
-- **Legacy modulation** preserves the original FourV2 static excursion
-  normalization unchanged. Connected CV is assumed to span -10 V to +10 V;
-  the knob plus theoretical attenuverter excursion is mapped into 0–1. Opening
-  depth can change the effective value even at 0 V (full depth gives 50%).
-  With no cable or a centred attenuverter, the bounded knob value is unchanged.
+- **Legacy modulation** preserves the original FourV2 response. For a connected
+  input it limits CV to ±10 V, then rescales the full possible excursion, not
+  the range actually played. With `k = knob` and `a = attenuverter`:
+
+  ```text
+  low  = min(0, k − |a|)
+  high = max(1, k + |a|)
+  raw  = k + clamp(CV / 10, −1, 1) × a
+  effective = clamp((raw − low) / (high − low), 0, 1)
+  ```
+
+  With no cable or a centred attenuverter, the knob value is unchanged. With
+  Output at zero, full positive depth and a patched envelope resting at 0 V,
+  Legacy gives 50% Output whereas Additive gives silence from that operator.
 
 #### PM, output level, and polyphony
 
@@ -127,23 +150,48 @@ The Algorithm control is numbered 1–16, matching the topology number below.
 
 #### Selective randomisation
 
-Right-click FourV2 and choose **Randomisation settings**. Rack's **Randomize**
-changes only checked parameters. Use **Enable all** or **Disable all** for the
-whole module or within **General**, **All operators** or **OP1–OP4**.
-For example, disable everything, then choose **All operators → Warp** to
-randomise only Warp on all four operators. A checkmark means all four are
-enabled, a dash means some, and a blank means none. Clicking a checked entry
-disables it on all four; clicking a dash or blank enables it on all four.
-Each settings edit is undoable in one step and leaves the current sound alone.
+Right-click FourV2 and choose **Randomisation settings** to decide what Rack's
+**Randomize** command may change. Editing the selection does not change the
+sound. The menus stay open as you click, and indicators update immediately.
+Click outside to dismiss them. **Enable all** and **Disable all** apply only
+to the scope where you choose them:
 
-Initialize and Randomize preserve these selections. They travel with each
-module in patches, presets and duplicates. Loading an older patch or preset
-without settings restores the original behaviour: all 54 parameters enabled.
+| Scope | Parameters affected |
+| --- | --- |
+| Top level | All 54 parameters |
+| General | Algorithm, Tune, PM Depth, PM Depth CV Attenuverter, Master and External PM Attenuator |
+| All operators | The same 12 controls across all four operators (48 parameters); General is untouched |
+| OP1, OP2, OP3 or OP4 | Frequency Mode, Coarse, Fine, Output, Warp, Fold, Fold Type, Feedback and the Output, Warp, Fold and Feedback CV attenuverters for that operator |
+
+A checkmark includes a parameter; a blank protects it. **All operators** shows
+**✓** for all four, **–** for some and a blank for none. Click a checkmark to
+disable all four, or a dash or blank to enable all four. These are the same
+selections you see under OP1–OP4. Coarse and Fine are independent in both modes.
+
+**Try it:**
+
+- **Change timbre without retuning.** Choose top-level **Disable all**, then
+  **All operators → Warp**. Run Rack's **Randomize**. Only the four Warp knobs
+  can change; tuning, routing, levels, CV depths and everything else stay put.
+- **Vary one modulator.** Set up algorithm 1 with all four Outputs and PM Depth
+  above zero. Choose **Disable all**, then **OP4 → Fine** and **OP4 → Feedback**.
+  Randomize repeatedly to vary the top of the chain while keeping the carrier
+  tuning and all Coarse settings fixed.
+
+Each settings change is one undo step, even across groups. Undo restores the
+exact previous selection, including mixed states. Randomize is a separate step:
+redo restores the same result rather than rolling again. If nothing is enabled,
+Randomize leaves all values alone but Rack can still record a history entry.
+
+Selections belong to each module. Patches, presets and duplicates retain them;
+a duplicate can then be edited independently. **Initialize** resets parameter
+values but preserves the selection. **Randomize** also preserves it. Loading
+an older patch or preset without settings enables all 54 parameters again,
+even if the receiving module previously had some disabled.
 
 #### Patch compatibility
 
-Right-click FourV2 and choose **Modulation mode → Additive / Legacy** to inspect
-or explicitly change its mode. Changing mode can change the sound immediately;
+Changing modulation mode can change the sound immediately;
 it is undoable and does not reset oscillator phases or change knob positions.
 Initialize and Randomize preserve the mode.
 

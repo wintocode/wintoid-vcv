@@ -1,8 +1,13 @@
 # FourV2 performance investigation
 
+The two retained changes are introduced in wintoid **2.4.0**. This is a record
+of development measurements, not a new benchmark of the release candidate.
+The original baseline already includes both modulation modes. Earlier desktop
+observations do not verify the final pair. See the [open candidate checks](release-candidate-2.4.0.md).
+
 **Retained:** [conditional Warp sine evaluation](four-v2-warp-results.md) (`e252ef0`) and [feed-forward routing with one redundant history clamp removed](four-v2-routing.md) (`7ffcf22`). The per-pass history snapshot stays: removing it changed audio bits. The [sonic suite and adversarial checks](four-v2-sonic.md) remain pinned to `e92e8540b2064f695b296af97073672923ac5394`. Require [fresh bitwise verification on each target](four-v2-sonic.md#fresh-verification-on-each-target), including Windows and MetaModule.
 
-[Shared parameter reads](four-v2-control-reads.md) and the [exact-zero feedback bypass](four-v2-feedback.md) were rejected. The [sine PM benchmarks](four-v2-feedback.md#permanent-sine-pm-workloads) extend the [independent review](four-v2-evidence/independent-review/review.md). Listening and phase-increment caching remain deferred.
+[Shared parameter reads](four-v2-control-reads.md) and the [exact-zero feedback bypass](four-v2-feedback.md) were rejected. The [sine PM benchmarks](four-v2-feedback.md#permanent-sine-pm-workloads) extend the [independent review](four-v2-evidence/independent-review/review.md). Listening is still required. Phase-increment caching is deferred.
 
 ## Final review of the retained build
 

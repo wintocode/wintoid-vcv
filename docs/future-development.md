@@ -7,30 +7,30 @@ architectural refactoring. Promote an item to a design specification under
 `docs/superpowers/specs/` only after discussion and approval; approve that
 design before preparing an implementation plan.
 
-FourV2 additive modulation and Legacy compatibility have been implemented and
-accepted after Rack evaluation. See [the modulation design](superpowers/specs/2026-12-11-four-v2-modulation-design.md).
-Fixed-mode musical note entry is implemented and accepted after successful
-user evaluation in Rack. The [FourV2 performance workstream](four-v2-performance.md)
-is closed. No further performance work or visualisation is authorised.
+## 2.4.0 feature freeze
 
-The agreed development order is:
+FourV2's [Additive and Legacy modes](superpowers/specs/2026-12-11-four-v2-modulation-design.md),
+Fixed note entry, Algorithm menu and selective randomisation are implemented
+and accepted in Rack. This includes All operators, mixed indicators and menus
+that stay open during edits. See the [manual](../README.md#fourv2).
 
-1. Additive modulation and Legacy compatibility, including user acceptance in Rack.
-2. Fixed-frequency musical note entry.
-3. Performance profiling and optimisation (closed; listening deferred).
+Optimisation is closed and modulation range visualisation has been dropped.
+[Release candidate verification](release-candidate-2.4.0.md) remains open:
+listening, simultaneous desktop performance and cross-platform checks are not
+complete. These checks do not authorise further optimisation.
 
 MetaModule integration and companion modules remain separate longer-term
 projects. Keep the workstreams separate. Acceptance of one does not authorize
 implementation of the next; each requires its own approved design and plan.
 
-## Agreed follow-on: Fixed-mode musical note entry
+## Completed in 2.4.0: Fixed-mode musical note entry
 
 **Status:** [focused design](superpowers/specs/2026-12-11-four-v2-note-entry-design.md)
 approved, including extreme-octave handling and complete quantity testing near
 float limits with nonzero Fine. The [implementation/testing plan](superpowers/plans/2026-12-11-four-v2-note-entry.md)
 is implemented on main with parser and actual-quantity regression coverage,
-and accepted after user evaluation in Rack on 2026-12-11. This acceptance does
-not authorize the performance investigation or any other follow-on work.
+and accepted in Rack on 2026-12-11. The original requirements below are
+historical, not outstanding tasks.
 
 - Add an opt-in note parser in `src/text_entry.h`, used only by FourV2's
   Fixed-mode frequency quantity. Keep existing numerical parsing unchanged
@@ -55,8 +55,8 @@ not authorize the performance investigation or any other follow-on work.
 See the [cumulative Rack engine comparison](four-v2-performance.md#simultaneous-rack-engine-comparison).
 Keep the [sonic and adversarial checks](four-v2-sonic.md) and benchmarks.
 [Sharing operator reads](four-v2-control-reads.md) and the [zero-feedback
-bypass](four-v2-feedback.md) were rejected. Listening and phase-increment
-caching remain deferred. No further optimisation is planned.
+bypass](four-v2-feedback.md) were rejected. Listening remains required.
+Phase-increment caching is deferred. No further optimisation is planned.
 The original scope below records constraints and hypotheses, not open tasks.
 
 ### Original objective and investigation candidates

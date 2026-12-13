@@ -74,8 +74,11 @@ The Rack-only [modulation design](superpowers/specs/2026-12-11-four-v2-modulatio
 defines persistent per-module Additive and Legacy modes, with a Rack context
 menu. The Rack modulation changes were accepted after user evaluation on
 2026-12-11; this is not a MetaModule compatibility claim.
-The existing handoff below records the previous normalization-only contract,
-not an instruction to force all future modules into Legacy normalization.
+For VCV Rack, wintoid 2.4.0 also introduces Fixed note entry, direct Algorithm
+selection and persistent selective randomisation. The Algorithm menu uses the
+existing parameter; note entry stores the same numerical Coarse value. A future
+consumer must consider how to preserve randomisation exclusions and expose
+settings independently of Rack's menu events. No consumer support is implied.
 
 MetaModule integration, sibling-repository investigation, compatibility probes
 and host-side mode selection are explicitly outside that project. Unresolved
@@ -92,8 +95,8 @@ Before a separate consumer refresh, verify:
   for the Rack compatibility setting; a consumer solution is not designed here.
 - The consumer's actual lifecycle/serialization hooks and atomic support;
   do not assume Rack's `fromJson()` dispatch is reproduced.
-- Any later modulation visualization's display support and hardware cost,
-  independently of the core modulation behavior.
+- Per-instance randomisation selections, including older saves with no
+  module data.
 
 These are outstanding requirements, not verified compatibility claims or
 authorization to modify the sibling repository.
@@ -120,16 +123,16 @@ layout as a matched revision boundary:
 - Map `EXT_PM_ATTEN_PARAM` as a unipolar `0–1` parameter. The External PM
   signal itself remains signed, so positive and negative input voltages retain
   their polarity; the consumer must not expose a negative attenuator value.
-- Preserve FourV2's static excursion normalization for PM Depth and every
-  operator Output, Warp, Fold, and Feedback CV input. Because host inputs do
-  not expose source polarity, each connected socket is treated as potentially
-  bipolar over `-10 V…+10 V`; disconnected sockets retain the exact base
-  value. PM Depth scales routed internal PM and self-feedback together, but
+- Preserve the [selected modulation mode](../README.md#modulation-mode) for
+  PM Depth and every operator Output, Warp, Fold and Feedback CV input.
+  Only Legacy limits CV to ±10 V and normalises static excursion. Additive
+  limits the result instead. Disconnected inputs retain the base value.
+  PM Depth scales routed internal PM and self-feedback together, but
   does not scale carrier audio or External PM.
 - Register both `AlgorithmRoutingDisplay` and
   `OperatorFrequencyDisplay` through supported SDK display facilities. These
   displays are read-only informational graphics; no parameter write, click,
-  drag, menu, or VCV-only callback is part of the FourV2 interaction contract.
+  drag, menu, or VCV-only callback is required of either display.
 - Build the shared FourV2 code against the supported SDK surface, keeping its
   host-independent logic C++11-compatible and compiling the consumer with the
   SDK-required C++20 standard. Use the available `DejaVuSans.ttf` font. Verify

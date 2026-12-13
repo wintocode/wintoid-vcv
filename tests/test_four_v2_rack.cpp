@@ -835,7 +835,7 @@ int main()
     context.event = new rack::widget::EventState; // Menu teardown finalizes child widgets.
     rack::Plugin plugin;
     plugin.slug = "wintoid";
-    plugin.version = "2.3.3";
+    plugin.version = "2.4.0";
     pluginInstance = &plugin;
     plugin.addModel(modelFourV2);
     auto* other = new rack::Model;

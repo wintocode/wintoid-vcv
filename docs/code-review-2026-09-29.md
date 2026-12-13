@@ -1,4 +1,7 @@
-# wintoid code review
+# wintoid code review (archived)
+
+Findings and line numbers refer to the [reviewed 2.3.2 tree](https://github.com/wintocode/wintoid-vcv/tree/f3a5c3f547b70052138102c3b6192ead9445ca8b),
+not the [2.4.0 candidate](release-candidate-2.4.0.md).
 
 Date: 2026-09-29  
 Reviewed revision: `f3a5c3f547b70052138102c3b6192ead9445ca8b`  
@@ -28,7 +31,7 @@ Priorities: **P2** means a correctness or validation issue worth addressing in n
 
 ### F1 — Frequency text entry does not invert the displayed value
 
-Locations: [FourV2.cpp:36](/Users/simon/Code/wintoid-vcv/src/FourV2/FourV2.cpp:36), [FourV2.cpp:235](/Users/simon/Code/wintoid-vcv/src/FourV2/FourV2.cpp:235), [VortexV2.cpp:18](/Users/simon/Code/wintoid-vcv/src/VortexV2/VortexV2.cpp:18). Legacy equivalents: [Four.cpp:6](/Users/simon/Code/wintoid-vcv/src/Four/Four.cpp:6), [Vortex.cpp:6](/Users/simon/Code/wintoid-vcv/src/Vortex/Vortex.cpp:6).
+Locations: `src/FourV2/FourV2.cpp:36,235`, `src/VortexV2/VortexV2.cpp:18`. Legacy equivalents: `src/Four/Four.cpp:6`, `src/Vortex/Vortex.cpp:6`.
 
 The oscillator Coarse quantities override display-string formatting but inherit Rack's raw numeric interpretation. The filter quantities format strings containing `Hz` or `kHz`, which their inherited text parser does not accept. These quantities therefore present values that cannot be edited naturally through Rack's parameter text field.
 
@@ -49,7 +52,7 @@ Recommendation: implement matching display and parsing conversions. Coarse needs
 
 ### F2 — Fold has a discontinuity at zero amount
 
-Location: [FourV2/dsp.h:190](/Users/simon/Code/wintoid-vcv/src/FourV2/dsp.h:190). The inherited behavior also exists at [Four/dsp.h:175](/Users/simon/Code/wintoid-vcv/src/Four/dsp.h:175).
+Location: `src/FourV2/dsp.h:190`. The inherited behavior also exists at `src/Four/dsp.h:175`.
 
 `wave_fold()` returns the input unchanged at `amount <= 0`. At any positive amount, Soft Clip applies `soft_clip(signal * (1 + 4 * amount))`; Asymmetric does the same on the negative half-cycle. That transfer is already nonlinear at unity gain.
 
@@ -68,7 +71,7 @@ Recommendation: make the transfer approach the identity continuously as Fold app
 
 ### F3 — The DC blocker changes bass response with the host sample rate
 
-Locations: [FourV2/dsp.h:49](/Users/simon/Code/wintoid-vcv/src/FourV2/dsp.h:49), [FourV2/engine.h:249](/Users/simon/Code/wintoid-vcv/src/FourV2/engine.h:249), [FourV2/engine.h:285](/Users/simon/Code/wintoid-vcv/src/FourV2/engine.h:285).
+Locations: `src/FourV2/dsp.h:49`, `src/FourV2/engine.h:249,285`.
 
 The high-pass pole `R` is fixed at `0.999`. Processing frequency changes with Rack's sample rate, but the pole does not, so the filter's cutoff in hertz changes with it. The comment describing a roughly 20 Hz filter is not a sample-rate-independent contract implemented by this coefficient.
 
@@ -87,7 +90,7 @@ Recommendation: choose an explicit DC-blocking cutoff and derive the pole from t
 
 ### F4 — Cutoff is clamped before all octave modulation is combined
 
-Locations: [VortexV2.cpp:224](/Users/simon/Code/wintoid-vcv/src/VortexV2/VortexV2.cpp:224), [VortexV2/dsp.h:30](/Users/simon/Code/wintoid-vcv/src/VortexV2/dsp.h:30).
+Locations: `src/VortexV2/VortexV2.cpp:224`, `src/VortexV2/dsp.h:30`.
 
 The module calls `cutoff_with_voct()`, which clamps to 20–20,000 Hz, then applies the independent Cutoff CV multiplier and clamps again. Clamping the intermediate value discards part of the V/Oct contribution even when the final combined frequency would be within range.
 
@@ -106,7 +109,7 @@ Recommendation: combine the attenuated octave contributions before applying one 
 
 ### F5 — Numerical test assertions accept NaN as equal
 
-Representative locations: [test_vortex_v2_dsp.cpp:25](/Users/simon/Code/wintoid-vcv/tests/test_vortex_v2_dsp.cpp:25), [test_four_v2_engine.cpp:25](/Users/simon/Code/wintoid-vcv/tests/test_four_v2_engine.cpp:25), [test_brink_dsp.cpp:26](/Users/simon/Code/wintoid-vcv/tests/test_brink_dsp.cpp:26).
+Representative locations: `tests/test_vortex_v2_dsp.cpp:25`, `tests/test_four_v2_engine.cpp:25`, `tests/test_brink_dsp.cpp:26`.
 
 Ten C++ test files define the same approximate-equality pattern:
 
@@ -126,7 +129,7 @@ Recommendation: positively require `fabsf(actual - expected) <= epsilon`, or exp
 
 ### F6 — Brink's display snapshot lacks a complete publication guarantee
 
-Locations: [Brink/dsp.h:57](/Users/simon/Code/wintoid-vcv/src/Brink/dsp.h:57), [Brink/dsp.h:79](/Users/simon/Code/wintoid-vcv/src/Brink/dsp.h:79), [test_brink_dsp.cpp:35](/Users/simon/Code/wintoid-vcv/tests/test_brink_dsp.cpp:35). Shared by Brink and BrinkV2.
+Locations: `src/Brink/dsp.h:57,79`, `tests/test_brink_dsp.cpp:35`. Shared by Brink and BrinkV2.
 
 The writer marks the sequence odd with an `acq_rel` operation, then stores four payload atoms with relaxed ordering. The reader loads those fields relaxed and uses an acquire fence before checking the sequence again. There is no release fence after the odd marker and before the payload stores.
 
@@ -138,7 +141,7 @@ Recommendation: add a release fence between the odd marker and relaxed payload s
 
 ### F7 — Constant or zero-depth CV unnecessarily disables filter caching
 
-Locations: [VortexV2.cpp:218](/Users/simon/Code/wintoid-vcv/src/VortexV2/VortexV2.cpp:218), [VortexV2/dsp.h:161](/Users/simon/Code/wintoid-vcv/src/VortexV2/dsp.h:161).
+Locations: `src/VortexV2/VortexV2.cpp:218`, `src/VortexV2/dsp.h:161`.
 
 Connecting any Cutoff CV, Resonance CV, or V/Oct cable forces coefficient reuse off for every active filter branch, even if the voltage is constant or its attenuverter is centered. The existing cache already compares effective cutoff, damping, sample rate, and mode on each call, so changing CV can invalidate it without this unconditional bypass.
 
@@ -152,11 +155,11 @@ Recommendation: retain equality-based coefficient reuse with connected CV, and v
 
 ### D1 — Self-feedback bypasses the operator Output level
 
-Locations: [FourV2/engine.h:150](/Users/simon/Code/wintoid-vcv/src/FourV2/engine.h:150), [FourV2/engine.h:171](/Users/simon/Code/wintoid-vcv/src/FourV2/engine.h:171), [README.md:68](/Users/simon/Code/wintoid-vcv/README.md:68), [README.md:86](/Users/simon/Code/wintoid-vcv/README.md:86).
+Locations: `src/FourV2/engine.h:150,171`, `README.md:68,86`.
 
 Routed modulation uses source Output, but self-feedback uses the previous unscaled waveform. With previous waveform `0.8`, Feedback `0.5`, and PM Depth `1`, feedback remains `0.381997` cycles for Output values `0`, `0.25`, and `1`.
 
-The current README says Output controls every destination and explicitly includes self-feedback among internal PM following source Output. However, the [historical implementation plan:440](/Users/simon/Code/wintoid-vcv/docs/superpowers/plans/2026-08-29-four-v2.md:440) prescribed an unscaled feedback term. The current self-feedback test uses Output `1` and cannot distinguish the contracts.
+The current README says Output controls every destination and explicitly includes self-feedback among internal PM following source Output. However, the historical implementation plan (`docs/superpowers/plans/2026-08-29-four-v2.md:440`) prescribed an unscaled feedback term. The current self-feedback test uses Output `1` and cannot distinguish the contracts.
 
 Impact: reducing Output changes outgoing audio/modulation without reducing the feedback shaping of that operator. Output zero still mutes its outgoing contribution; this finding does not mean muted carriers leak audio.
 
@@ -164,7 +167,7 @@ Resolution: decide whether self-feedback is an exception. Either document the ex
 
 ### D2 — Ratio endpoint zones are half the documented width
 
-Locations: [FourV2/model.h:74](/Users/simon/Code/wintoid-vcv/src/FourV2/model.h:74), [README.md:55](/Users/simon/Code/wintoid-vcv/README.md:55).
+Locations: `src/FourV2/model.h:74`, `README.md:55`.
 
 Coarse ranges from `0` to `14` and is rounded with `floor(coarse + 0.5)`. Thus the first and last ratio zones each occupy 0.5 raw units, while each interior zone occupies 1 unit. A uniform sweep of 140,000 positions selected each endpoint 5,000 times and each interior zone 10,000 times.
 
