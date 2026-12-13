@@ -386,6 +386,24 @@ static void additive_silence_and_zero_cv_audio()
     std::puts("PASS: inactive envelope silence, active envelope sound, zero-CV depth/cable audio identity and audio-rate CV");
 }
 
+static void checkRandomizationClicks(ui::MenuOverlay& overlay, Menu* menu)
+{
+    overlay.addChild(menu);
+    for (auto* child : menu->children) {
+        auto* item = dynamic_cast<MenuItem*>(child);
+        if (!item) continue;
+        if (auto* submenu = item->createChildMenu()) {
+            checkRandomizationClicks(overlay, submenu);
+            continue;
+        }
+        // Rack pre-consumes ordinary clicks and deletes the entire overlay unless unconsumed.
+        item->doAction();
+        CHECK(!overlay.requestedDelete);
+        item->doAction();
+        CHECK(!overlay.requestedDelete);
+    }
+}
+
 static void selective_randomisation()
 {
     auto m = makeModule();
@@ -397,6 +415,27 @@ static void selective_randomisation()
     for (int id = 0; id < FourV2::PARAMS_LEN; ++id) {
         CHECK(enabled(id));
         CHECK(std::count(all.begin(), all.end(), id) == 1);
+    }
+    {
+        ui::MenuOverlay overlay;
+        auto* root = new Menu;
+        addRandomizationSettings(root, m.get());
+        checkRandomizationClicks(overlay, root);
+        widget::EventContext click;
+        event::Button outside;
+        outside.context = &click;
+        outside.pos = math::Vec(-1, -1);
+        outside.button = GLFW_MOUSE_BUTTON_LEFT;
+        outside.action = GLFW_PRESS;
+        overlay.onButton(outside);
+        CHECK(overlay.requestedDelete);
+        overlay.requestedDelete = false;
+        auto* ordinary = createMenuItem("Ordinary action", "", []() {});
+        root->addChild(ordinary);
+        ordinary->doAction();
+        CHECK(overlay.requestedDelete);
+        setRandomization(m.get(), all, true);
+        APP->history->clear();
     }
     Menu settings;
     addRandomizationSettings(&settings, m.get());
@@ -435,9 +474,13 @@ static void selective_randomisation()
         for (size_t i = 0; i < ids.size(); ++i) {
             const std::string prefix = group ? "Op " + std::to_string(group) + " " : "";
             CHECK(prefix + items[i + 2]->text == m->getParamQuantity(ids[i])->name);
-            items[i + 2]->onAction(event::Action{});
+            auto* toggle = dynamic_cast<RandomizationMenuItem*>(items[i + 2]);
+            CHECK(toggle && toggle->marker() == CHECKMARK_STRING);
+            toggle->doAction();
             CHECK(!enabled(ids[i]));
+            CHECK(toggle->marker().empty());
             APP->history->undo();
+            CHECK(toggle->marker() == CHECKMARK_STRING);
         }
         items[1]->onAction(event::Action{});
         for (int id : all)
@@ -462,8 +505,8 @@ static void selective_randomisation()
     disableAll->onAction(event::Action{});
     size_t row = 0;
     for (auto* widget : operators->children) {
-        auto* item = dynamic_cast<AllOperatorsRandomizationItem*>(widget);
-        if (!item) continue;
+        auto* item = dynamic_cast<RandomizationMenuItem*>(widget);
+        if (!item || item->action != RandomizationMenuItem::Toggle) continue;
         const int base = m->randomizationGroups[1][row++];
         CHECK(item->marker().empty());
         item->onAction(event::Action{});

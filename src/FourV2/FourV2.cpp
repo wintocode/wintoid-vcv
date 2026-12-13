@@ -1096,21 +1096,18 @@ static void setRandomization(FourV2* four, const std::vector<int>& ids, bool ena
     APP->history->push(action);
 }
 
-static void addRandomizationActions(Menu* menu, FourV2* four, const std::vector<int>& ids)
-{
-    menu->addChild(createMenuItem("Enable all", "", [four, ids]() {
-        setRandomization(four, ids, true);
-    }));
-    menu->addChild(createMenuItem("Disable all", "", [four, ids]() {
-        setRandomization(four, ids, false);
-    }));
-    menu->addChild(new MenuSeparator);
-}
-
-// Rack draws the standard menu item; only its live right-hand text is tri-state.
-struct AllOperatorsRandomizationItem : MenuItem {
+struct RandomizationMenuItem : MenuItem {
+    enum Action { Toggle, Enable, Disable };
     FourV2* four;
     std::vector<int> ids;
+    Action action;
+
+    RandomizationMenuItem(const std::string& label, FourV2* four, std::vector<int> ids,
+                          Action action = Toggle)
+        : four(four), ids(std::move(ids)), action(action)
+    {
+        text = label;
+    }
 
     size_t enabledCount() const
     {
@@ -1122,6 +1119,8 @@ struct AllOperatorsRandomizationItem : MenuItem {
 
     std::string marker() const
     {
+        if (action != Toggle)
+            return "";
         const size_t enabled = enabledCount();
         return enabled == 0 ? "" : enabled == ids.size() ? CHECKMARK_STRING : "–";
     }
@@ -1132,11 +1131,20 @@ struct AllOperatorsRandomizationItem : MenuItem {
         MenuItem::step();
     }
 
-    void onAction(const event::Action&) override
+    void onAction(const event::Action& e) override
     {
-        setRandomization(four, ids, enabledCount() != ids.size());
+        const bool enable = action == Toggle ? enabledCount() != ids.size() : action == Enable;
+        setRandomization(four, ids, enable);
+        e.unconsume(); // Keep Rack's entire menu overlay open for the next edit.
     }
 };
+
+static void addRandomizationActions(Menu* menu, FourV2* four, const std::vector<int>& ids)
+{
+    menu->addChild(new RandomizationMenuItem("Enable all", four, ids, RandomizationMenuItem::Enable));
+    menu->addChild(new RandomizationMenuItem("Disable all", four, ids, RandomizationMenuItem::Disable));
+    menu->addChild(new MenuSeparator);
+}
 
 static void addRandomizationGroup(Menu* menu, FourV2* four, int group, bool combined = false)
 {
@@ -1157,23 +1165,18 @@ static void addRandomizationGroup(Menu* menu, FourV2* four, int group, bool comb
             menu->addChild(new MenuSeparator);
         auto* quantity = four->getParamQuantity(id);
         const auto label = group ? quantity->name.substr(5) : quantity->name; // Strip "Op N ".
+        std::vector<int> targets;
         if (combined) {
-            auto* item = createMenuItem<AllOperatorsRandomizationItem>(label);
-            item->four = four;
             // Each parameter family has consecutive OP1–OP4 IDs. Only include eligible IDs.
             for (int op = 0; op < four_v2::OPERATOR_COUNT; ++op) {
                 const auto& members = four->randomizationGroups[op + 1];
                 if (std::find(members.begin(), members.end(), id + op) != members.end())
-                    item->ids.push_back(id + op);
+                    targets.push_back(id + op);
             }
-            menu->addChild(item);
         } else {
-            menu->addChild(createCheckMenuItem(label, "", [quantity]() {
-                return quantity->randomizeEnabled;
-            }, [four, id, quantity]() {
-                setRandomization(four, {id}, !quantity->randomizeEnabled);
-            }));
+            targets.push_back(id);
         }
+        menu->addChild(new RandomizationMenuItem(label, four, std::move(targets)));
     }
 }
 
