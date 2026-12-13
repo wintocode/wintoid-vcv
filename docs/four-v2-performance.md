@@ -4,6 +4,12 @@
 
 [Shared parameter reads](four-v2-control-reads.md) and the [exact-zero feedback bypass](four-v2-feedback.md) were rejected. The [sine PM benchmarks](four-v2-feedback.md#permanent-sine-pm-workloads) extend the [independent review](four-v2-evidence/independent-review/review.md). Listening and phase-increment caching remain deferred.
 
+## Final review of the retained build
+
+[All 16 algorithms, fresh profiling and remaining opportunities](four-v2-evidence/retained-review/README.md). Keep the implementation unchanged. At 16 voices the packaged module took 4.41 µs/frame for conventional serial sine PM and 2.37 µs for parallel carriers. These are different patches, not a before/after comparison or a Rack CPU meter. Exact pitch repetition collapsed during vibrato and continuous CV. No cache or trial optimisation was added.
+
+The [simultaneous desktop Rack Pro comparison](four-v2-evidence/rack/README.md#outstanding-desktop-check) still needs a working, authorised session. Neither the fresh standalone results nor the headless measurements below close that verification gap.
+
 ## Simultaneous Rack engine comparison
 
 **Cumulative CPU time saved versus the immutable original**, including both retained changes. Both actual packaged plugins ran in the same Rack 2.6.6 SDK engine at 48 kHz, one thread, on an Apple M5 Pro. These are per-module meter readings before display rounding, not the percentage-point drop in whole-patch CPU. The engine ran headless: the isolated Rack Pro application loaded both builds but stayed at frame zero. No desktop readings were taken from that session.

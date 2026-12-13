@@ -1,0 +1,52 @@
+--- a/bench.cpp
++++ b/bench.cpp
+@@ -112,3 +112,3 @@
+ #ifdef FOUR_MODULE
+-    std::vector<float> cv;
++    std::vector<float> cv, pitch;
+     void prepare(FourV2& m) const {
+@@ -121,2 +121,5 @@
+         if (sine) m.params[M::ALGORITHM_PARAM].setValue(sine->algorithm);
++        const char* algo = std::getenv("ALGO");
++        const std::string test = std::getenv("CONTROL");
++        if (algo) m.params[M::ALGORITHM_PARAM].setValue(std::atoi(algo));
+         const bool mixed = !sine || !std::strcmp(sine->id, "SM");
+@@ -134,2 +137,9 @@
+         }
++        for (int i=0;i<4;++i) {
++            if (test=="fixed") m.params[M::OP1_FREQ_MODE_PARAM+i].setValue(1);
++            if (test.substr(0,4)=="fold" && (!i || sine->algorithm==7)) {
++                m.params[M::OP1_FOLD_PARAM+i].setValue(test=="fold-fade" ? .01f : .4f);
++                if (test.size()==5) m.params[M::OP1_FOLD_TYPE_PARAM+i].setValue(test[4]-'0');
++            }
++        }
+         m.params[M::PM_DEPTH_PARAM].setValue(.65f);
+@@ -141,2 +151,7 @@
+             }
++            return;
++        }
++        if (test=="none" || test=="zero") {
++            // Keep external PM unpatched on both sides: negative CV * 0 gives -0.
++            for(int i=1;i<19;++i) if (i!=M::EXT_PM_INPUT) m.inputs[i].channels = test=="zero" ? voices : 0;
+             return;
+@@ -158,2 +173,16 @@
+ #ifdef FOUR_MODULE
++        const std::string source = std::getenv("PITCH");
++        if (source!="static") {
++            if (patch!=2) std::exit(5);
++            period=8192;
++            for (int f=0;f<period;++f) for (int v=0;v<voices;++v) {
++                float x = .04f*v;
++                if (source=="notes") x += (f/1024)/12.f;
++                else if (source=="glide") x += f/8192.f;
++                else if (source=="vibrato") x += .01f*std::sin(6.28318530718f*(f/8192.f+.037f*v));
++                else if (source=="audio") x += .25f*std::sin(6.28318530718f*((f%256)/256.f+.037f*v));
++                else if (source!="hold") std::exit(5);
++                pitch.push_back(x);
++            }
++        }
+         if (patch==3) {
+@@ -187,2 +216,3 @@
+ #ifdef FOUR_MODULE
++            if (!pitch.empty()) for (int v=0;v<voices;++v) m.inputs[0].setVoltage(pitch[pos*voices+v],v);
+             if (patch==3) {

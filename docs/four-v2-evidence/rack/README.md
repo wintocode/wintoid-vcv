@@ -115,9 +115,9 @@ python3 -B "$ev/paired.py" "$out"
 
 `-O2` above applies only to the independent reader. Neither production plugin is rebuilt by the reader. It uses internal SDK meter APIs and produces deprecation warnings. Verify the binary identities and offsets before interpreting any new results. The wrapper writes the generated patch files and a new `meters.csv` under `$out`, not over the recorded data.
 
-## Optional desktop check
+## Outstanding desktop check
 
-For a separate visual check in a working, authorised Rack Pro session, use a fresh test profile. Run the package preparation above through the `nm` loop in a normal terminal. The following generates desktop patches without the test-only sink or its cables. It does not require running the headless comparison. Close Rack before launching the isolated session.
+The retained build still needs a simultaneous desktop meter comparison against the immutable original. The headless engine results do not fulfil this requirement. In a working, authorised Rack Pro session, use a fresh test profile. Run the package preparation above through the `nm` loop in a normal terminal. The following generates desktop patches without the test-only sink or its cables. It does not require running the headless comparison. Close Rack before launching the isolated session.
 
 ```sh
 PYTHONPATH="$ev" python3 -B - "$out" <<'PY'
