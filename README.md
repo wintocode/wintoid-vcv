@@ -2,7 +2,7 @@
 
 VCV Rack plugin — synthesizer, filter, and CV/logic utilities.
 
-[What's new in 2.4.0](CHANGELOG.md) · [FourV2 manual](#fourv2)
+[What's new in 2.4.1](CHANGELOG.md) · [FourV2 manual](#fourv2)
 
 ## Modules
 

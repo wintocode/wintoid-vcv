@@ -1,5 +1,16 @@
 # wintoid changelog
 
+## 2.4.1
+
+### FourV2
+
+- Turning Coarse clockwise now raises pitch in Ratio mode, just as it does in
+  Fixed mode. The original 15 ratios remain available, with 12 new harmonics
+  from `5:1` through `16:1`.
+- Older patches and presets automatically retain their saved tuning. Ratio
+  knob positions may move. External automation that sets Coarse directly can
+  produce different pitches. Randomising Coarse now favours higher harmonics.
+
 ## 2.4.0
 
 ### FourV2
