@@ -62,35 +62,36 @@ TEST(algorithm_table_has_exact_edges_and_carriers)
     }
 }
 
-TEST(ratios_are_exact_and_descend)
+TEST(ratios_ascend_and_round_trip)
 {
-    ASSERT(four_v2::RATIO_COUNT == 15);
-    static const char* expected[] = {
-        "4:1", "3:1", "2:1", "3:2", "4:3", "1:1", "3:4", "2:3",
-        "1:2", "1:3", "1:4", "1:5", "1:6", "1:7", "1:8"
+    using namespace four_v2;
+    ASSERT(RATIO_COUNT == 27);
+    const char* expected[] = {
+        "1:8","1:7","1:6","1:5","1:4","1:3","1:2","2:3","3:4","1:1","4:3","3:2",
+        "2:1","3:1","4:1","5:1","6:1","7:1","8:1","9:1","10:1","11:1","12:1","13:1","14:1","15:1","16:1"
     };
-    for (int i = 0; i < four_v2::RATIO_COUNT; ++i) {
-        ASSERT(strcmp(four_v2::ratio_label((float)i), expected[i]) == 0);
-        if (i > 0)
-            ASSERT(four_v2::ratio_value((float)i - 1.f) >
-                   four_v2::ratio_value((float)i));
+    for (int i = 0; i < 27; ++i) {
+        const float c = 14.f*i/26.f;
+        int n, d;
+        ASSERT(sscanf(expected[i], "%d:%d", &n, &d) == 2);
+        ASSERT(ratio_index(c) == i);
+        ASSERT(ratio_value(c) == float(n)/d);
+        ASSERT(frequency_label(c, RATIO_MODE) == expected[i]);
+        ASSERT_NEAR(coarse_from_ratio(float(n)/d), c, 1e-6f);
+        if (i < 26) {
+            float mid = 14.f*(i+.5f)/26.f;
+            ASSERT(ratio_index(mid-.0001f) == i);
+            ASSERT(ratio_index(mid+.0001f) == i+1);
+        }
     }
-    ASSERT(strcmp(four_v2::ratio_label(3.f), "3:2") == 0);
-    ASSERT(strcmp(four_v2::ratio_label(7.f), "2:3") == 0);
-    ASSERT(strcmp(four_v2::ratio_label(10.f), "1:4") == 0);
-    ASSERT(four_v2::frequency_label(3.f, four_v2::RATIO_MODE) == "3:2");
-    ASSERT(four_v2::frequency_label(7.f, four_v2::RATIO_MODE) == "2:3");
-    ASSERT(four_v2::frequency_label(10.f, four_v2::RATIO_MODE) == "1:4");
-    ASSERT_NEAR(four_v2::ratio_value(5.f), 1.f, 1e-6f);
+    ASSERT(ratio_value(NAN) == 1.f);
+    ASSERT(ratio_value(126.f/26.f) == 1.f);
 }
 
 TEST(ratio_positions_round_and_clamp)
 {
     ASSERT(four_v2::ratio_index(-100.f) == 0);
-    ASSERT(four_v2::ratio_index(0.49f) == 0);
-    ASSERT(four_v2::ratio_index(0.50f) == 1);
-    ASSERT(four_v2::ratio_index(13.50f) == 14);
-    ASSERT(four_v2::ratio_index(100.f) == 14);
+    ASSERT(four_v2::ratio_index(100.f) == 26);
     ASSERT(four_v2::ratio_index(NAN) == four_v2::DEFAULT_RATIO_INDEX);
 }
 
@@ -140,7 +141,7 @@ int main()
 {
     printf("Four V2 model tests:\n");
     run_algorithm_table_has_exact_edges_and_carriers();
-    run_ratios_are_exact_and_descend();
+    run_ratios_ascend_and_round_trip();
     run_ratio_positions_round_and_clamp();
     run_fixed_frequency_is_continuous_and_exponential();
     run_indices_modes_and_labels_are_defensive();

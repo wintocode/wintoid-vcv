@@ -40,7 +40,6 @@ static four_v2::EngineParams sine_params()
     params.master = 1.f;
     for (int op = 0; op < four_v2::OPERATOR_COUNT; ++op)
     {
-        params.opCoarse[op] = 5.f;
         params.opFine[op] = 1.f;
         params.opOutput[op] = op == 0 ? 1.f : 0.f;
         params.opWarp[op] = 0.f;
@@ -223,7 +222,9 @@ TEST(default_raw_coarse_uses_one_to_one_ratio_and_fixed_hz_mapping)
     ratio.opOutput[0] = 1.f;
     ratio.opFreqMode[0] = four_v2::RATIO_MODE;
 
+    ASSERT_NEAR(ratio.opCoarse[0], 126.f/26.f, 1e-6f);
     four_v2::EngineParams fixed = ratio;
+    fixed.opCoarse[0] = 5.f;
     fixed.opFreqMode[0] = four_v2::FIXED_MODE;
 
     four_v2::EngineState ratioState;

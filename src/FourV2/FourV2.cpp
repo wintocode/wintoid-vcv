@@ -177,6 +177,7 @@ struct FourV2 : Module {
     json_t* dataToJson() override
     {
         json_t* data = json_object();
+        json_object_set_new(data, "coarseMappingVersion", json_integer(2));
         json_object_set_new(data, "modulationMode", json_string(
             getModulationMode() == four_v2::ADDITIVE_MODULATION
                 ? "additive" : "legacy"));
@@ -203,6 +204,24 @@ struct FourV2 : Module {
             && std::string(json_string_value(savedMode), json_string_length(savedMode)) == "additive"
             ? four_v2::ADDITIVE_MODULATION : four_v2::LEGACY_MODULATION;
         Module::fromJson(root);
+        // Restore modes first. Partial presets must not remap an unsaved knob.
+        if (!json_object_get(data, "coarseMappingVersion")) {
+            bool saved[4] = {};
+            size_t i;
+            json_t* entry;
+            json_array_foreach(json_object_get(root, "params"), i, entry) {
+                const auto id = json_integer_value(json_object_get(entry, "id"));
+                if (id >= OP1_COARSE_PARAM && id <= OP4_COARSE_PARAM
+                    && json_is_number(json_object_get(entry, "value")))
+                    saved[id - OP1_COARSE_PARAM] = true;
+            }
+            for (int op = 0; op < 4; ++op) {
+                if (saved[op] && four_v2::clamp_mode(params[OP1_FREQ_MODE_PARAM + op].getValue()) == four_v2::RATIO_MODE) {
+                    auto& coarse = params[OP1_COARSE_PARAM + op];
+                    coarse.setValue(four_v2::legacy_ratio_coarse(coarse.getValue()));
+                }
+            }
+        }
         setModulationMode(mode);
 
         // A preset with no data must also clear the previous selection.
@@ -333,7 +352,7 @@ struct FourV2 : Module {
             // the parameter range, default, and snapping remain ordinary
             // Rack metadata.
             auto* coarse_quantity = configParam<CoarseParamQuantity>(
-                coarse_ids[op], 0.f, 14.f, 5.f,
+                coarse_ids[op], 0.f, 14.f, four_v2::DEFAULT_COARSE,
                 name + " Coarse");
             coarse_quantity->freqModeParamId = freq_mode_ids[op];
             coarse_quantity->fineParamId = fine_ids[op];
@@ -503,15 +522,15 @@ struct FourV2 : Module {
             params[EXT_PM_ATTEN_PARAM].getValue(), 0.f);
 
         for (int op = 0; op < 4; ++op) {
+            common.opFreqMode[op] = four_v2::clamp_mode(
+                params[freq_mode_ids[op]].getValue());
             common.opCoarse[op] = clamp(
                 four_v2::finite_or(
                     params[coarse_ids[op]].getValue(),
-                    (float)four_v2::DEFAULT_RATIO_INDEX),
+                    four_v2::coarse_fallback(common.opFreqMode[op])),
                 four_v2::COARSE_MIN, four_v2::COARSE_MAX);
             common.opFine[op] = cents_multiplier(
                 params[fine_ids[op]].getValue());
-            common.opFreqMode[op] = four_v2::clamp_mode(
-                params[freq_mode_ids[op]].getValue());
             common.opFoldType[op] = fold_type_index(
                 params[fold_type_ids[op]].getValue());
         }
@@ -1032,8 +1051,8 @@ struct OperatorFrequencyDisplay : Widget {
         const float coarse = clamp(
             four_v2::finite_or(
                 module ? module->getParamQuantity(coarseParamId)->getValue()
-                       : (float)four_v2::DEFAULT_RATIO_INDEX,
-                (float)four_v2::DEFAULT_RATIO_INDEX),
+                       : four_v2::DEFAULT_COARSE,
+                four_v2::coarse_fallback(mode)),
             four_v2::COARSE_MIN, four_v2::COARSE_MAX);
         const float fine = module
             ? module->getParamQuantity(fineParamId)->getValue()

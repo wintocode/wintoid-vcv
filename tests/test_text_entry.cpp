@@ -161,10 +161,10 @@ TEST(four_v2_every_ratio_label_selects_its_own_position)
     for (int i = 0; i < four_v2::RATIO_COUNT; ++i)
         ASSERT_NEAR(four_v2::coarse_from_ratio(
                         ratio_of(four_v2::RATIOS[i].label)),
-                    (float)i, 0.f);
-    ASSERT_NEAR(four_v2::coarse_from_ratio(2.f), 2.f, 0.f);
-    ASSERT_NEAR(four_v2::coarse_from_ratio(100.f), 0.f, 0.f);
-    ASSERT_NEAR(four_v2::coarse_from_ratio(0.001f), 14.f, 0.f);
+                    14.f*i/26.f, 0.f);
+    ASSERT_NEAR(four_v2::coarse_from_ratio(2.f), 168.f/26.f, 0.f);
+    ASSERT_NEAR(four_v2::coarse_from_ratio(100.f), 14.f, 0.f);
+    ASSERT_NEAR(four_v2::coarse_from_ratio(0.001f), 0.f, 0.f);
 }
 
 TEST(four_v2_fixed_entry_inverts_coarse_and_fine)

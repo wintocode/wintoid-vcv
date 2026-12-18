@@ -60,6 +60,54 @@ static void sdk_callback_and_identity()
     std::puts("PASS: SDK missing-data callback and frozen identity");
 }
 
+static void coarse_restore()
+{
+    using namespace four_v2;
+    auto m = makeModule();
+    const char* labels[] = {"4:1","3:1","2:1","3:2","4:3","1:1","3:4","2:3",
+                            "1:2","1:3","1:4","1:5","1:6","1:7","1:8"};
+    Json old(m->toJson());
+    json_object_del(old.p, "data");
+    auto* entries = json_object_get(old.p, "params");
+    auto set = [&](int id, float value) {
+        auto* entry = json_array_get(entries, id);
+        CHECK(json_integer_value(json_object_get(entry, "id")) == id);
+        json_object_set_new(entry, "value", json_real(value));
+    };
+    for (int k = 0; k < 15; ++k) {
+        for (float offset : {-.49f, 0.f, .49f, .5f}) {
+            if (k + offset < 0 || k + offset > 14) continue;
+            set(6, k + offset);
+            m->fromJson(old.p);
+            CHECK(strcmp(ratio_label(m->params[6].getValue()), labels[k + (offset == .5f)]) == 0);
+        }
+    }
+    set(6, 14); set(7, 5.123f); set(8, 0); set(9, 7);
+    set(FourV2::OP2_FREQ_MODE_PARAM, 1);
+    set(FourV2::OP4_FREQ_MODE_PARAM, 1);
+    set(11, 37);
+    for (bool data : {false, true}) {
+        if (data) json_object_set_new(old.p, "data", json_pack("{s:s,s:[i]}",
+            "modulationMode", "additive", "randomizationDisabled", 6));
+        m->fromJson(old.p);
+        CHECK(m->getModulationMode() == (data ? ADDITIVE_MODULATION : LEGACY_MODULATION));
+        CHECK(m->getParamQuantity(6)->randomizeEnabled == !data);
+        Json saved(m->toJson());
+        CHECK(json_integer_value(json_object_get(json_object_get(saved.p, "data"), "coarseMappingVersion")) == 2);
+        for (int pass = 0; pass < 3; ++pass) {
+            if (pass) m->fromJson(saved.p);
+            CHECK(m->params[6].getValue() == 0.f && m->params[8].getValue() == 196.f/26.f);
+            CHECK(m->params[7].getValue() == 5.123f && m->params[9].getValue() == 7.f);
+            CHECK(m->params[11].getValue() == 37.f);
+            CHECK(fixed_frequency(m->params[7].getValue(), 37) == fixed_frequency(5.123f, 37));
+        }
+    }
+    json_array_remove(entries, 6);
+    m->params[6].setValue(12.25f);
+    m->fromJson(old.p);
+    CHECK(m->params[6].getValue() == 12.25f);
+}
+
 static void persistent_modes_and_old_restore()
 {
     using namespace four_v2;
@@ -85,7 +133,10 @@ static void persistent_modes_and_old_restore()
         Json saved(m->toJson());
         CHECK(std::string(json_string_value(json_object_get(json_object_get(saved.p, "data"),
             "modulationMode"))) == (i == 8 ? "additive" : "legacy"));
-        CHECK(json_equal(json_object_get(saved.p, "params"), json_object_get(old.p, "params")));
+        Json expected(json_deep_copy(json_object_get(old.p, "params")));
+        for (int id = 6; id <= 9; ++id)
+            json_object_set_new(json_array_get(expected.p, id), "value", json_real(126.f/26.f));
+        CHECK(json_equal(json_object_get(saved.p, "params"), expected.p));
         m->setModulationMode(ADDITIVE_MODULATION);
         m->fromJson(old.p); // No data must override an already-Additive module.
         CHECK(m->getModulationMode() == LEGACY_MODULATION);
@@ -605,6 +656,44 @@ static void selective_randomisation()
         APP->engine->moduleFromJson(m.get(), saved.p);
         for (int id : all) CHECK(enabled(id));
     }
+    for (int mode : {0, 1}) {
+        APP->engine->resetModule(m.get());
+        CHECK(four_v2::ratio_value(m->params[6].getValue()) == 1.f);
+        setRandomization(m.get(), all, false);
+        setRandomization(m.get(), {6}, true);
+        m->params[FourV2::OP1_FREQ_MODE_PARAM].setValue(mode);
+        m->params[6].setValue(14.f);
+        Json old(m->toJson());
+        json_object_del(json_object_get(old.p, "data"), "coarseMappingVersion");
+        APP->engine->moduleFromJson(m.get(), old.p);
+        CHECK(m->params[6].getValue() == (mode ? 14.f : 0.f));
+        for (int id : all) {
+            CHECK(enabled(id) == (id == 6));
+            before[id] = m->params[id].getValue();
+        }
+        auto* change = new history::ModuleChange;
+        change->moduleId = m->id;
+        change->oldModuleJ = APP->engine->moduleToJson(m.get());
+        bool changed = false;
+        for (int i = 0; i < 32; ++i) {
+            APP->engine->randomizeModule(m.get());
+            float raw = m->params[6].getValue();
+            CHECK(raw >= 0 && raw <= 14);
+            changed |= raw != before[6];
+            for (int id : all) if (id != 6) CHECK(m->params[id].getValue() == before[id]);
+        }
+        CHECK(changed);
+        float after = m->params[6].getValue();
+        change->newModuleJ = APP->engine->moduleToJson(m.get());
+        APP->history->push(change);
+        for (bool redo : {false, true}) {
+            if (redo) APP->history->redo(); else APP->history->undo();
+            for (int id : all) {
+                CHECK(enabled(id) == (id == 6));
+                CHECK(m->params[id].getValue() == (redo && id == 6 ? after : before[id]));
+            }
+        }
+    }
     APP->history->clear();
     APP->engine->removeModule(m.get());
     std::puts("PASS: selective randomisation, Initialize, history, clone and legacy restores");
@@ -803,7 +892,7 @@ static void ratio_entry_and_numeric_serialization_unchanged()
             Json loaded(restored->toJson());
             CHECK(json_equal(json_object_get(saved.p, "params"), json_object_get(loaded.p, "params")));
             CHECK(json_equal(json_object_get(saved.p, "data"), json_object_get(loaded.p, "data")));
-            CHECK(json_object_size(json_object_get(saved.p, "data")) == 1); // Only existing modulation mode.
+            CHECK(json_object_size(json_object_get(saved.p, "data")) == 2); // Modulation mode and Coarse mapping version.
             CHECK(restored->getModulationMode() == mode);
             m->params[FourV2::OP1_FREQ_MODE_PARAM + op].setValue(four_v2::RATIO_MODE);
             q->setValue(5.123f);
@@ -812,10 +901,12 @@ static void ratio_entry_and_numeric_serialization_unchanged()
                 CHECK(q->getValue() == 5.123f);
             }
             q->setDisplayValueString("3:2");
-            CHECK(q->getValue() == 3.f);
+            CHECK(q->getValue() == 154.f/26.f);
             q->setValue(5.123f);
             q->setDisplayValueString("1.5");
-            CHECK(q->getValue() == 3.f);
+            CHECK(q->getValue() == 154.f/26.f);
+            q->setDisplayValueString("16:1");
+            CHECK(q->getValue() == 14.f);
             CHECK(m->params[FourV2::OP1_FINE_PARAM + op].getValue() == 50.f);
             CHECK(m->getModulationMode() == mode);
         }
@@ -844,6 +935,7 @@ int main()
     rack::plugin::plugins.push_back(&plugin);
     mixed_modes_and_engine_lifecycle();
     sdk_callback_and_identity();
+    coarse_restore();
     persistent_modes_and_old_restore();
     legacy_sample_equivalence();
     composed_parameters();

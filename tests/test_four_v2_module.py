@@ -165,7 +165,7 @@ class FourV2ModuleContractTest(unittest.TestCase):
             'configParam(PM_DEPTH_CV_ATTEN_PARAM, -1.f, 1.f, 0.f',
             'configParam(MASTER_PARAM, 0.f, 1.f, 1.f, "Master"',
             'configParam(EXT_PM_ATTEN_PARAM, 0.f, 1.f, 0.f, "External PM Attenuator"',
-            'configParam<CoarseParamQuantity>(\n                coarse_ids[op], 0.f, 14.f, 5.f,',
+            'configParam<CoarseParamQuantity>(\n                coarse_ids[op], 0.f, 14.f, four_v2::DEFAULT_COARSE,',
             'configParam(fine_ids[op], -100.f, 100.f, 0.f',
             'configParam(output_ids[op], 0.f, 1.f, output_default',
             'configParam(warp_ids[op], 0.f, 1.f, 0.f',
@@ -419,11 +419,9 @@ class FourV2ModuleContractTest(unittest.TestCase):
 
         for contract in (
             "16 algorithms",
-            "15 curated harmonic ratios",
-            (
-                "`4:1`, `3:1`, `2:1`, `3:2`, `4:3`, `1:1`, `3:4`, `2:3`, "
-                "`1:2`, `1:3`, `1:4`, `1:5`, `1:6`, `1:7`, `1:8`"
-            ),
+            "27 curated harmonic ratios",
+            "`1:8`, `1:7`, `1:6`, `1:5`, `1:4`, `1:3`, `1:2`, `2:3`, `3:4`, `1:1`, `4:3`, `3:2`",
+            "`2:1` through `16:1`",
             "Ratio mode",
             "Fixed mode",
             "Output, Warp, Fold, and Feedback",

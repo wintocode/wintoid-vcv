@@ -34,7 +34,7 @@ struct EngineParams
     float pmDepth = 1.f;
     float master = 1.f;
     float baseFreq = 261.63f;
-    float opCoarse[4] = {5.f, 5.f, 5.f, 5.f};
+    float opCoarse[4] = {DEFAULT_COARSE, DEFAULT_COARSE, DEFAULT_COARSE, DEFAULT_COARSE};
     float opFine[4] = {1.f, 1.f, 1.f, 1.f};
     float opOutput[4] = {1.f, 0.f, 0.f, 0.f};
     float opWarp[4] = {};
@@ -187,7 +187,7 @@ inline float engine_frequency(const EngineParams& params,
 {
     const int mode = clamp_mode((float)params.opFreqMode[op]);
     const float coarse = finite_or(params.opCoarse[op],
-                                   (float)DEFAULT_RATIO_INDEX);
+                                   coarse_fallback(mode));
     const float fine = fmaxf(0.f, finite_or(params.opFine[op], 1.f));
     float frequency;
     if (mode == RATIO_MODE)

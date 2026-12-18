@@ -9,10 +9,15 @@ namespace four_v2 {
 
 static const int OPERATOR_COUNT = 4;
 static const int ALGORITHM_COUNT = 16;
-static const int RATIO_COUNT = 15;
-static const int DEFAULT_RATIO_INDEX = 5;
+static const int RATIO_COUNT = 27;
+static const int DEFAULT_RATIO_INDEX = 9;
 static const float COARSE_MIN = 0.f;
-static const float COARSE_MAX = 14.f;
+static constexpr float COARSE_MAX = 14.f;
+
+constexpr float coarse_from_index(int index) {
+    return COARSE_MAX * index / (RATIO_COUNT - 1);
+}
+static constexpr float DEFAULT_COARSE = coarse_from_index(DEFAULT_RATIO_INDEX);
 
 enum FrequencyMode {
     RATIO_MODE = 0,
@@ -31,10 +36,13 @@ struct Ratio {
 };
 
 static const Ratio RATIOS[RATIO_COUNT] = {
-    {4,1,"4:1"}, {3,1,"3:1"}, {2,1,"2:1"}, {3,2,"3:2"},
-    {4,3,"4:3"}, {1,1,"1:1"}, {3,4,"3:4"}, {2,3,"2:3"},
-    {1,2,"1:2"}, {1,3,"1:3"}, {1,4,"1:4"}, {1,5,"1:5"},
-    {1,6,"1:6"}, {1,7,"1:7"}, {1,8,"1:8"}
+    {1,8,"1:8"}, {1,7,"1:7"}, {1,6,"1:6"}, {1,5,"1:5"},
+    {1,4,"1:4"}, {1,3,"1:3"}, {1,2,"1:2"}, {2,3,"2:3"},
+    {3,4,"3:4"}, {1,1,"1:1"}, {4,3,"4:3"}, {3,2,"3:2"},
+    {2,1,"2:1"}, {3,1,"3:1"}, {4,1,"4:1"}, {5,1,"5:1"},
+    {6,1,"6:1"}, {7,1,"7:1"}, {8,1,"8:1"}, {9,1,"9:1"},
+    {10,1,"10:1"}, {11,1,"11:1"}, {12,1,"12:1"}, {13,1,"13:1"},
+    {14,1,"14:1"}, {15,1,"15:1"}, {16,1,"16:1"}
 };
 
 static const Algorithm ALGORITHMS[ALGORITHM_COUNT] = {
@@ -71,10 +79,20 @@ inline int algorithm_index(float value) {
     return (int)floorf(value + 0.5f) - 1;
 }
 
+inline float coarse_fallback(int mode) {
+    return mode == FIXED_MODE ? 5.f : DEFAULT_COARSE;
+}
+
 inline int ratio_index(float coarse) {
-    coarse = finite_or(coarse, (float)DEFAULT_RATIO_INDEX);
+    coarse = finite_or(coarse, DEFAULT_COARSE);
     coarse = fmaxf(COARSE_MIN, fminf(COARSE_MAX, coarse));
-    return (int)floorf(coarse + 0.5f);
+    return (int)floorf(coarse * (RATIO_COUNT - 1) / COARSE_MAX + 0.5f);
+}
+
+inline float legacy_ratio_coarse(float coarse) {
+    // The original 15 ratios are now positions 0–14 in reverse order.
+    coarse = fmaxf(0.f, fminf(14.f, finite_or(coarse, 5.f)));
+    return coarse_from_index(14 - (int)floorf(coarse + 0.5f));
 }
 
 inline float ratio_value(float coarse) {
@@ -87,7 +105,7 @@ inline const char* ratio_label(float coarse) {
 }
 
 inline float fixed_hz(float coarse) {
-    coarse = finite_or(coarse, (float)DEFAULT_RATIO_INDEX);
+    coarse = finite_or(coarse, coarse_fallback(FIXED_MODE));
     coarse = fmaxf(COARSE_MIN, fminf(COARSE_MAX, coarse));
     return expf(coarse / COARSE_MAX * logf(10000.f));
 }
@@ -114,7 +132,7 @@ inline float coarse_from_fixed_frequency(float hz, float fineCents) {
 inline float coarse_from_ratio(float ratio) {
     ratio = finite_or(ratio, 1.f);
     if (!(ratio > 0.f))
-        return (float)DEFAULT_RATIO_INDEX;
+        return DEFAULT_COARSE;
     int best = DEFAULT_RATIO_INDEX;
     float bestDistance = INFINITY;
     for (int i = 0; i < RATIO_COUNT; ++i) {
@@ -126,7 +144,7 @@ inline float coarse_from_ratio(float ratio) {
             best = i;
         }
     }
-    return (float)best;
+    return coarse_from_index(best);
 }
 
 inline std::string frequency_label(float coarse, int mode,
